@@ -3,7 +3,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
@@ -57,6 +59,7 @@
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "4.3.5",
     "tailwindcss-animate": "^1.0.7",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
   }
 }
