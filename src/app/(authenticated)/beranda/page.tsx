@@ -1,369 +1,251 @@
-import { api, HydrateClient } from "@/trpc/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Building2, Bed, Users, DollarSign, Calendar, Phone, AlertTriangle, Receipt, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { api, HydrateClient } from "@/trpc/server";
+import { PageHeader } from "@/components/page-header";
+import { LedgerLine, RuleLabel, TotalRow } from "@/components/ledger";
+import { StatusMark } from "@/components/status-mark";
+import { Button } from "@/components/ui/button";
+import { currentMonthJakarta, monthLabel } from "@/lib/dates";
+import { formatNumberId, formatRupiah, toRupiahNumber } from "@/lib/money";
+
+export const metadata = { title: "Beranda" };
+
+const todayLabel = () =>
+  new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 
 export default async function BerandaPage() {
-  const [apartments, rooms, rentals, payments, expenses, paymentStatus] = await Promise.all([
-    api.apartment.list(),
+  const [rooms, payments, expenses, paymentStatus] = await Promise.all([
     api.room.list(),
-    api.rental.list(),
     api.payment.list(),
     api.expense.list(),
     api.report.paymentStatus(),
   ]);
 
-  const totalApartments = apartments?.length || 0;
-  const totalRooms = rooms?.length || 0;
-  const activeRentals = rentals?.filter(rental => rental.status === "active") || [];
-  const totalActiveRentals = activeRentals.length;
-
-  const availableRooms = rooms?.filter(room => room.status === 'available')?.length || 0;
-  const occupiedRooms = rooms?.filter(room => room.status === 'occupied')?.length || 0;
-  const maintenanceRooms = rooms?.filter(room => room.status === 'maintenance')?.length || 0;
-
-  const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM format
-  const currentMonthPayments = payments?.filter(payment => 
-    payment.for_month.startsWith(currentMonth)
-  ) || [];
-  const currentMonthRevenue = currentMonthPayments.reduce((total, payment) => 
-    total + parseFloat(payment.amount), 0
-  );
-
-  // Calculate current month expenses  
-  const currentDate = new Date();
-  const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString().split('T')[0];
-  const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).toISOString().split('T')[0];
-  
-  const currentMonthExpenses = expenses?.filter(expense => 
-    expense.expense_date >= startOfMonth && expense.expense_date <= endOfMonth
-  ) || [];
-  const totalCurrentMonthExpenses = currentMonthExpenses.reduce((total, expense) => 
-    total + parseFloat(expense.amount), 0
-  );
-  
-  const netIncome = currentMonthRevenue - totalCurrentMonthExpenses;
-
-  const recentPayments = payments?.slice(0, 5) || [];
-
-  const behindRentals = paymentStatus?.filter(r => r.status === 'behind') || [];
-  const totalOutstanding = behindRentals.reduce((sum: number, rental) => sum + Math.abs(rental.balance), 0);
-
-  void api.apartment.list.prefetch();
   void api.room.list.prefetch();
-  void api.rental.list.prefetch();
   void api.payment.list.prefetch();
   void api.expense.list.prefetch();
   void api.report.paymentStatus.prefetch();
 
+  // ADR 0008: everything past its due date and not fully paid, oldest first.
+  const behind = (paymentStatus ?? [])
+    .filter((r) => r.status === "behind")
+    .sort((a, b) => b.lateDays - a.lateDays);
+  const totalOutstanding = behind.reduce((sum, r) => sum + r.outstanding, 0);
+  const longestLate = behind[0]?.lateDays ?? 0;
+
+  const count = (status: string) =>
+    (rooms ?? []).filter((room) => room.status === status).length;
+  const occupied = count("occupied");
+  const maintenance = count("maintenance");
+  const vacant = (rooms ?? []).length - occupied - maintenance;
+
+  // ADR 0009: income is counted for the rental month, expenses by expense date.
+  const month = currentMonthJakarta();
+  const income = (payments ?? [])
+    .filter((p) => p.for_month.startsWith(month))
+    .reduce((sum, p) => sum + toRupiahNumber(p.amount), 0);
+  const spent = (expenses ?? [])
+    .filter((e) => e.expense_date.startsWith(month))
+    .reduce((sum, e) => sum + toRupiahNumber(e.amount), 0);
+  const net = income - spent;
+
+  // First run: an empty book must not claim "everything is paid". Guide the owner instead.
+  if ((rooms ?? []).length === 0 && (paymentStatus ?? []).length === 0) {
+    const steps = [
+      { href: "/bangunan", label: "Tambah bangunan" },
+      { href: "/kamar", label: "Tambah kamar dan harganya" },
+      { href: "/penyewa", label: "Catat penyewa" },
+      { href: "/penghuni", label: "Buat sewa untuk penyewa" },
+      { href: "/pembayaran?baru=1", label: "Catat pembayaran pertama" },
+    ];
+    return (
+      <HydrateClient>
+        <PageHeader title="Beranda" kicker={todayLabel()} />
+        <section className="pt-5">
+          <p className="kicker">Mulai dari sini</p>
+          <h2 className="mt-2 text-2xl font-bold leading-[1.1] tracking-tight">
+            Buku kas Anda masih kosong.
+          </h2>
+          <p className="mt-2.5 text-base text-muted-foreground">
+            Isi lima langkah ini sekali. Sesudahnya tagihan dan kas terhitung otomatis.
+          </p>
+        </section>
+        <RuleLabel>Langkah</RuleLabel>
+        <ol>
+          {steps.map((step, index) => (
+            <li key={step.href}>
+              <Link
+                href={step.href}
+                className="flex min-h-14 items-baseline gap-3 border-b border-border py-3.5 hover:bg-accent/40"
+              >
+                <span className="num w-4 text-muted-foreground">{index + 1}</span>
+                <span className="text-base font-semibold">{step.label}</span>
+                <span className="leader" aria-hidden="true" />
+                <span className="text-sm font-semibold text-primary">Buka ›</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </HydrateClient>
+    );
+  }
+
   return (
     <HydrateClient>
-      <div className="space-y-6">
-        {/* Header */}
+      <PageHeader
+        title="Beranda"
+        kicker={todayLabel()}
+        actions={
+          <Button asChild variant="outline" className="hidden md:inline-flex">
+            <Link href="/pembayaran?baru=1">Catat pembayaran</Link>
+          </Button>
+        }
+      />
+
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-8">
         <div>
-          <h1 className="text-3xl font-bold">Beranda</h1>
-          <p className="text-muted-foreground">
-            Ringkasan informasi manajemen kost Anda
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Bangunan</CardTitle>
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalApartments}</div>
-              <p className="text-xs text-muted-foreground">
-                Gedung/Apartemen terdaftar
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Kamar</CardTitle>
-              <Bed className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalRooms}</div>
-              <p className="text-xs text-muted-foreground">
-                {occupiedRooms} terisi, {availableRooms} kosong
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Penghuni Aktif</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalActiveRentals}</div>
-              <p className="text-xs text-muted-foreground">
-                Kontrak sewa aktif
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pendapatan Bulan Ini</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: "IDR",
-                  minimumFractionDigits: 0,
-                }).format(currentMonthRevenue)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {currentMonthPayments.length} pembayaran
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        {/* Financial Summary Grid */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pengeluaran Bulan Ini</CardTitle>
-              <Receipt className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: "IDR",
-                  minimumFractionDigits: 0,
-                }).format(totalCurrentMonthExpenses)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {currentMonthExpenses.length} transaksi
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pendapatan Bersih</CardTitle>
-              <TrendingUp className={`h-4 w-4 ${netIncome >= 0 ? 'text-green-500' : 'text-red-500'}`} />
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold ${netIncome >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: "IDR",
-                  minimumFractionDigits: 0,
-                }).format(netIncome)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {netIncome >= 0 ? 'Profit' : 'Loss'} bulan ini
-              </p>
-            </CardContent>
-          </Card>
+          <section className="pt-5">
+            <p className="kicker">Sudah lewat jatuh tempo</p>
+            <p
+              className={`num mt-2 text-[40px] font-bold leading-none tracking-[-0.05em] md:text-5xl ${
+                totalOutstanding > 0 ? "text-overdue" : "text-paid"
+              }`}
+            >
+              <span className="mr-1.5 text-lg font-normal tracking-normal text-muted-foreground">
+                Rp
+              </span>
+              {formatNumberId(totalOutstanding)}
+            </p>
+            <p className="mt-2.5 text-base">
+              {behind.length > 0
+                ? `dari ${behind.length} penyewa, paling lama ${longestLate} hari.`
+                : "Semua tagihan yang sudah jatuh tempo lunas."}
+            </p>
+            {behind.length > 0 && (
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="mt-3.5 w-full md:w-auto"
+              >
+                <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+              </Button>
+            )}
+          </section>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Tunggakan</CardTitle>
-              <AlertTriangle className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: "IDR",
-                  minimumFractionDigits: 0,
-                }).format(totalOutstanding)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {behindRentals.length} penyewa menunggak
-              </p>
-            </CardContent>
-          </Card>
+          {behind.length > 0 && (
+            <section>
+              <RuleLabel>Belum bayar</RuleLabel>
+
+              {/* Mobile: ledger lines */}
+              <ul className="md:hidden">
+                {behind.map((r) => (
+                  <li key={r.rental.id}>
+                    <Link
+                      href={`/laporan/detail/${r.rental.id}`}
+                      className="block border-b border-border pb-2.5 pt-3"
+                    >
+                      <div className="flex items-baseline gap-2">
+                        <span className="min-w-0 max-w-[62%] truncate text-base font-semibold">
+                          {r.rental.tenants.name || "Tanpa nama"}
+                        </span>
+                        <span className="leader" aria-hidden="true" />
+                        <span className="num text-base font-semibold">
+                          {formatNumberId(r.outstanding)}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-3">
+                        <span className="min-w-0 truncate text-sm text-muted-foreground">
+                          {r.rental.houses.name} · {r.rental.houses.apartments.name} · tempo tgl{" "}
+                          {Number(r.rental.move_in.slice(8, 10))}
+                        </span>
+                        <StatusMark
+                          tone={r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0 ? "partial" : "overdue"}
+                        >
+                          Telat {r.lateDays} hari
+                        </StatusMark>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Desktop: ruled table */}
+              <table className="hidden w-full md:table">
+                <thead>
+                  <tr className="border-b-2 border-rule-strong text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    <th className="px-2 pb-2 pt-2.5 font-semibold">Penyewa</th>
+                    <th className="px-2 pb-2 pt-2.5 font-semibold">Kamar</th>
+                    <th className="px-2 pb-2 pt-2.5 font-semibold">Tempo</th>
+                    <th className="px-2 pb-2 pt-2.5 font-semibold">Telat</th>
+                    <th className="px-2 pb-2 pt-2.5 text-right font-semibold">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {behind.map((r) => (
+                    <tr key={r.rental.id} className="h-14 border-b border-border hover:bg-accent/40">
+                      <td className="whitespace-nowrap px-2 font-semibold">
+                        <Link href={`/laporan/detail/${r.rental.id}`} className="hover:underline">
+                          {r.rental.tenants.name || "Tanpa nama"}
+                        </Link>
+                      </td>
+                      <td className="whitespace-nowrap px-2 text-sm text-muted-foreground">
+                        {r.rental.houses.name} · {r.rental.houses.apartments.name}
+                      </td>
+                      <td className="whitespace-nowrap px-2 text-sm text-muted-foreground">
+                        tgl {Number(r.rental.move_in.slice(8, 10))}
+                      </td>
+                      <td className="px-2">
+                        <StatusMark
+                          tone={r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0 ? "partial" : "overdue"}
+                        >
+                          {r.lateDays} hari
+                        </StatusMark>
+                      </td>
+                      <td className="num px-2 text-right font-semibold">
+                        {formatNumberId(r.outstanding)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <TotalRow
+                className="mt-3 hidden md:flex"
+                label="Sisa tagihan"
+                amount={formatNumberId(totalOutstanding)}
+                tone="overdue"
+              />
+            </section>
+          )}
         </div>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle>Status Kamar</CardTitle>
-            <CardDescription>
-              Distribusi status kamar saat ini
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div>
-                  <p className="text-sm font-medium">Kamar Tersedia</p>
-                  <p className="text-2xl font-bold text-green-600">{availableRooms}</p>
-                </div>
-                <Badge variant="secondary" className="bg-green-100 text-green-800">
-                  Available
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div>
-                  <p className="text-sm font-medium">Kamar Terisi</p>
-                  <p className="text-2xl font-bold text-blue-600">{occupiedRooms}</p>
-                </div>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                  Occupied
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div>
-                  <p className="text-sm font-medium">Dalam Perbaikan</p>
-                  <p className="text-2xl font-bold text-orange-600">{maintenanceRooms}</p>
-                </div>
-                <Badge variant="secondary" className="bg-orange-100 text-orange-800">
-                  Maintenance
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        {behindRentals.length > 0 && (
-          <Card className="border-red-200 bg-red-50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-red-700">
-                <AlertTriangle className="h-5 w-5" />
-                Peringatan Tunggakan
-              </CardTitle>
-              <CardDescription className="text-red-600">
-                Ada {behindRentals.length} penyewa dengan tunggakan pembayaran
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total tunggakan:</p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {new Intl.NumberFormat("id-ID", {
-                      style: "currency",
-                      currency: "IDR",
-                      minimumFractionDigits: 0,
-                    }).format(totalOutstanding)}
-                  </p>
-                </div>
-                <Link 
-                  href="/laporan" 
-                  className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-red-600 text-white hover:bg-red-700 h-10 px-4 py-2"
-                >
-                  Lihat Detail
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Pembayaran Terbaru</CardTitle>
-              <CardDescription>
-                {recentPayments.length} pembayaran terakhir yang diterima
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {recentPayments.length > 0 ? (
-                  recentPayments.map((payment) => (
-                    <div key={payment.id} className="flex items-center justify-between border-b pb-3 last:border-b-0">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">
-                          {payment.rentals?.tenants?.name || "N/A"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {payment.rentals?.houses?.apartments?.name} - {payment.rentals?.houses?.name}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {new Date(payment.for_month).toLocaleDateString("id-ID", {
-                              year: "numeric",
-                              month: "long",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium">
-                          {new Intl.NumberFormat("id-ID", {
-                            style: "currency",
-                            currency: "IDR",
-                            minimumFractionDigits: 0,
-                          }).format(parseFloat(payment.amount))}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(payment.created_at).toLocaleDateString("id-ID")}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada pembayaran tercatat
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+        <div>
+          <section>
+            <RuleLabel>Kamar · {(rooms ?? []).length} kamar</RuleLabel>
+            <LedgerLine label="Terisi" value={occupied} />
+            <LedgerLine label="Kosong, siap disewakan" value={vacant} />
+            <LedgerLine label="Dalam perawatan" value={maintenance} />
+          </section>
 
-          {/* Active Tenants */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Penghuni Aktif</CardTitle>
-              <CardDescription>
-                Daftar penghuni dengan kontrak aktif
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {activeRentals.length > 0 ? (
-                  activeRentals.slice(0, 5).map((rental) => (
-                    <div key={rental.id} className="flex items-center justify-between border-b pb-3 last:border-b-0">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">
-                          {rental.tenants?.name || "N/A"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {rental.houses?.apartments?.name} - {rental.houses?.name}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {rental.tenants?.phone || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium">
-                          {new Intl.NumberFormat("id-ID", {
-                            style: "currency",
-                            currency: "IDR",
-                            minimumFractionDigits: 0,
-                          }).format(parseFloat(rental.monthly_price))}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Sampai {new Date(rental.move_out).toLocaleDateString("id-ID")}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada penghuni aktif
-                  </p>
-                )}
-                {activeRentals.length > 5 && (
-                  <p className="text-xs text-muted-foreground text-center pt-2">
-                    dan {activeRentals.length - 5} penghuni lainnya...
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <section>
+            <RuleLabel>Buku kas · {monthLabel(month)}</RuleLabel>
+            <LedgerLine label="Pemasukan" value={formatNumberId(income)} />
+            <LedgerLine label="Pengeluaran" value={formatNumberId(spent)} />
+            <TotalRow
+              className="mt-3"
+              label="Selisih"
+              amount={formatRupiah(net)}
+              tone={net >= 0 ? "paid" : "overdue"}
+            />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Pemasukan dihitung untuk bulan sewa {monthLabel(month)}.
+            </p>
+          </section>
         </div>
       </div>
     </HydrateClient>
