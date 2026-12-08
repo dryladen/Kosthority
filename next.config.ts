@@ -1,11 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: {
-    qualities: [75, 100],
-  },
   experimental: {
     turbopackPluginRuntimeStrategy: "workerThreads",
+  },
+  // ADR 0001: no marketing landing page. The proxy sends signed-out visitors on to /sign-in.
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: "/beranda",
+        permanent: false,
+      },
+    ];
   },
 };
 

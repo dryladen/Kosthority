@@ -1,57 +1,71 @@
 import { signInAction } from "@/app/actions";
 import { FormMessage, Message } from "@/components/form-message";
+import { Logo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Link from "next/link";
 
+export const metadata = { title: "Masuk" };
+
+// Printed-form login (docs/design/DESIGN.md). No sign-up link: registration is closed (ADR 0001).
 export default async function Login(props: { searchParams: Promise<Message> }) {
   const searchParams = await props.searchParams;
   return (
-    <main className="min-h-screen flex flex-col w-full justify-center items-center ">
-      <div className=" w-full flex  gap-16 items-center justify-center">
-        <div className="flex flex-col gap-20 max-w-5xl p-5">
-          <form className="flex-1 flex flex-col min-w-64 md:shadow-md md:p-5 md:box-content rounded-md">
-            <h1 className="text-2xl font-medium">Masuk</h1>
-            <p className="text-sm text-foreground">
-              Belum punya akun ?{" "}
-              <Link
-                className="text-primary font-medium underline"
-                href="/sign-up"
-              >
-                Daftar
-              </Link>
-            </p>
-            <div className="flex flex-col gap-2 [&>input]:mb-3 mt-8 ">
-              <Label htmlFor="email">Email</Label>
-              <Input name="email" placeholder="you@example.com" required />
-              <div className="flex justify-between items-center">
-                <Label htmlFor="password">Password</Label>
-                <Link
-                  className="text-xs text-foreground underline"
-                  href="/forgot-password"
-                >
-                  Forgot Password?
-                </Link>
-              </div>
-              <Input
-                type="password"
-                name="password"
-                placeholder="Your password"
-                required
-              />
-              <SubmitButton
-                pendingText="Signing In..."
-                formAction={signInAction}
-              >
-                Sign in
-              </SubmitButton>
-              <FormMessage message={searchParams} />
-            </div>
-          </form>
-        </div>
-        
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-10 pt-16">
+      <Logo size={36} />
+
+      <div className="mt-14 border-t-4 border-double border-rule-strong pt-5">
+        <p className="kicker">Buku kas kost</p>
+        <h1 className="mt-2 text-[32px] font-bold leading-[1.1] tracking-tight">
+          Masuk
+        </h1>
+        <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+          Sewa, tagihan, dan kas kost Anda dalam satu buku.
+        </p>
       </div>
+
+      <form className="mt-8 flex flex-col gap-5">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="email" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            Email
+          </Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="nama@email.com"
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="password" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            Kata sandi
+          </Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </div>
+        <SubmitButton
+          size="lg"
+          className="mt-2 w-full"
+          pendingText="Masuk..."
+          formAction={signInAction}
+        >
+          Masuk
+        </SubmitButton>
+        <FormMessage message={searchParams} />
+      </form>
+
+      <p className="mt-auto border-t border-border pt-3.5 text-sm leading-relaxed text-muted-foreground">
+        Akses khusus pemilik. Pendaftaran akun baru ditutup.
+      </p>
     </main>
   );
 }

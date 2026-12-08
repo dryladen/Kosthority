@@ -16,6 +16,5 @@ export const config = {
     "/pengeluaran/:path*",
     "/penghuni/:path*",
     "/penyewa/:path*",
-    "/protected/:path*",
   ],
 };
