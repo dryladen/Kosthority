@@ -13,6 +13,7 @@ import { api } from "@/trpc/react";
 import { paymentSchema } from "@/utils/schemas/payment";
 import { Payment } from "@/utils/types";
 import { toast } from "sonner";
+import { currentMonthJakarta } from "@/lib/dates";
 
 type Props = {
   data?: Payment;
@@ -22,6 +23,7 @@ type Props = {
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
   preSelectedRentalId?: string;
+  autoOpen?: boolean;
 };
 
 const PaymentForm = ({
@@ -32,6 +34,7 @@ const PaymentForm = ({
   isUpdateOpen,
   setUpdateOpen,
   preSelectedRentalId,
+  autoOpen,
 }: Props) => {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -46,7 +49,7 @@ const PaymentForm = ({
       rental_id: preSelectedRentalId ? parseInt(preSelectedRentalId) : undefined,
       amount: "",
       note: "",
-      for_month: new Date().toISOString().slice(0, 7), // Current month (YYYY-MM)
+      for_month: currentMonthJakarta(), // Current month (YYYY-MM, Asia/Jakarta)
     } : {
       id: data?.id || undefined,
       rental_id: data?.rental_id || undefined,
@@ -58,10 +61,10 @@ const PaymentForm = ({
 
   // Auto-open dialog if rental is pre-selected
   useEffect(() => {
-    if (preSelectedRentalId && !modeUpdate) {
+    if ((preSelectedRentalId || autoOpen) && !modeUpdate) {
       setIsOpen(true);
     }
-  }, [preSelectedRentalId, modeUpdate]);
+  }, [preSelectedRentalId, autoOpen, modeUpdate]);
 
   // Auto-fill amount when preSelectedRentalId is available
   useEffect(() => {
@@ -187,9 +190,9 @@ const PaymentForm = ({
                         handleRentalChange(rentalId);
                       }}
                       value={field.value || ""} // Ensure controlled input
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <option value="">{rentalsLoading ? "Loading..." : "Pilih kontrak sewa"}</option>
+                      <option value="">{rentalsLoading ? "Memuat..." : "Pilih kontrak sewa"}</option>
                       {rentals?.map((rental) => (
                         <option key={rental.id} value={rental.id}>
                           {rental.tenants?.name} - {rental.houses?.apartments?.name} {rental.houses?.name}
@@ -214,8 +217,8 @@ const PaymentForm = ({
             )}
 
             {!selectedRentalId && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
-                <p className="text-blue-700">
+              <div className="p-3 bg-primary/10 border border-blue-200 rounded-md text-sm">
+                <p className="text-primary">
                   ℹ️ Silakan pilih kontrak sewa terlebih dahulu untuk melanjutkan
                 </p>
               </div>
@@ -223,9 +226,9 @@ const PaymentForm = ({
 
             {/* Warning untuk pembayaran yang sudah ada */}
             {!modeUpdate && existingPaymentsForMonth.length > 0 && selectedMonth && (
-              <div className="p-3 bg-orange-50 border border-orange-200 rounded-md text-sm">
-                <p className="font-medium text-orange-800 mb-2">⚠️ Sudah Ada Pembayaran untuk Bulan Ini</p>
-                <div className="space-y-1 text-orange-700">
+              <div className="p-3 bg-maint/10 border border-orange-200 rounded-md text-sm">
+                <p className="font-medium text-maint mb-2">⚠️ Sudah Ada Pembayaran untuk Bulan Ini</p>
+                <div className="space-y-1 text-maint">
                   {existingPaymentsForMonth.map((payment, index) => (
                     <p key={index}>
                       • {new Intl.NumberFormat("id-ID", {
@@ -253,7 +256,7 @@ const PaymentForm = ({
                         }).format(monthlyPrice - totalExistingAmount)}`
                     }
                   </p>
-                  <p className="text-xs text-orange-600 mt-2">
+                  <p className="text-xs text-maint mt-2">
                     💡 Pembayaran baru akan ditambahkan ke total pembayaran bulan ini.
                   </p>
                 </div>

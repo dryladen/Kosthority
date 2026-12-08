@@ -1,4 +1,5 @@
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "sonner";
@@ -7,15 +8,41 @@ const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : "http://localhost:3000";
 
-export const metadata = {
+export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Kosthority",
-  description: "Rental Housing Management System",
+  title: {
+    default: "Kosthority",
+    template: "%s · Kosthority",
+  },
+  description: "Buku kas kost: sewa, tagihan, dan kas dalam satu tempat.",
+  applicationName: "Kosthority",
+  appleWebApp: {
+    capable: true,
+    title: "Kosthority",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
 };
 
 const geistSans = Geist({
   display: "swap",
   subsets: ["latin"],
+});
+
+// Rupiah amounts, room numbers and nota numbers use the mono face (docs/design/DESIGN.md section 5).
+const geistMono = Geist_Mono({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
 });
 
 export default function RootLayout({
@@ -24,8 +51,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={geistSans.className} suppressHydrationWarning>
-      <body className="bg-background text-foreground">
+    <html
+      lang="id"
+      className={`${geistSans.className} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="bg-background text-foreground antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

@@ -30,7 +30,7 @@ const DeleteDialog = ({ deleteOpen, setDeleteOpen, actionFn }: Props) => {
         <AlertDialogFooter className="flex">
           <AlertDialogCancel>Tidak</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-red-500"
+            className="bg-overdue/100"
             onClick={() => {
               actionFn();
             }}

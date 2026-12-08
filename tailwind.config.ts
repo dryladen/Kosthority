@@ -19,6 +19,13 @@ const config = {
   	},
   	extend: {
   		colors: {
+  			rule: {
+  				DEFAULT: 'hsl(var(--rule))',
+  				strong: 'hsl(var(--rule-strong))'
+  			},
+  			paid: 'hsl(var(--paid))',
+  			overdue: 'hsl(var(--overdue))',
+  			maint: 'hsl(var(--maint))',
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
@@ -62,6 +69,9 @@ const config = {
   				border: 'hsl(var(--sidebar-border))',
   				ring: 'hsl(var(--sidebar-ring))'
   			}
+  		},
+  		fontFamily: {
+  			mono: ['var(--font-geist-mono)', 'ui-monospace', 'monospace']
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

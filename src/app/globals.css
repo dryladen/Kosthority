@@ -1,76 +1,96 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/*
+ * Tokens come from the Doop canvas (buku kas / nota language, docs/design/DESIGN.md).
+ * Values are HSL triplets so the shadcn `hsl(var(--x))` mapping in tailwind.config.ts keeps working.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 0 0% 100%; /* ground */
+    --foreground: 220 57% 13%; /* ink */
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 220 57% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 207 85 53;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 205 96 92;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --radius: 0.5rem;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 205 96 92;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --popover-foreground: 220 57% 13%;
+    --primary: 225 71% 39%; /* accent: ballpoint ink blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 38% 97%; /* surface */
+    --secondary-foreground: 220 57% 13%;
+    --muted: 220 38% 97%;
+    --muted-foreground: 219 14% 41%; /* ink-muted */
+    --accent: 224 70% 95%; /* accent-soft */
+    --accent-foreground: 225 71% 39%;
+    --destructive: 4 76% 40%; /* overdue */
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 51% 85%; /* rule */
+    --input: 225 71% 39%; /* printed-form underline */
+    --ring: 225 71% 39%;
+    --radius: 0.25rem;
+
+    --rule: 222 51% 85%;
+    --rule-strong: 225 71% 39%;
+    --paid: 150 62% 31%;
+    --overdue: 4 76% 40%;
+    --maint: 33 92% 33%;
+
+    --chart-1: 225 71% 39%;
+    --chart-2: 150 62% 31%;
+    --chart-3: 33 92% 33%;
+    --chart-4: 4 76% 40%;
+    --chart-5: 219 14% 41%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 57% 13%;
+    --sidebar-primary: 225 71% 39%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 70% 95%;
+    --sidebar-accent-foreground: 225 71% 39%;
+    --sidebar-border: 225 71% 39%;
+    --sidebar-ring: 225 71% 39%;
   }
 
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 235 82 63;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 235 82 63;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 220 49% 8%;
+    --foreground: 221 39% 93%;
+    --card: 220 49% 8%;
+    --card-foreground: 221 39% 93%;
+    --popover: 220 49% 8%;
+    --popover-foreground: 221 39% 93%;
+    --primary: 226 100% 74%;
+    --primary-foreground: 220 49% 8%;
+    --secondary: 221 42% 12%;
+    --secondary-foreground: 221 39% 93%;
+    --muted: 221 42% 12%;
+    --muted-foreground: 220 17% 66%;
+    --accent: 221 45% 18%;
+    --accent-foreground: 226 100% 74%;
+    --destructive: 4 100% 72%;
+    --destructive-foreground: 220 49% 8%;
+    --border: 224 40% 29%;
+    --input: 226 100% 74%;
+    --ring: 226 100% 74%;
+
+    --rule: 224 40% 29%;
+    --rule-strong: 226 100% 74%;
+    --paid: 151 50% 53%;
+    --overdue: 4 100% 72%;
+    --maint: 37 85% 62%;
+
+    --chart-1: 226 100% 74%;
+    --chart-2: 151 50% 53%;
+    --chart-3: 37 85% 62%;
+    --chart-4: 4 100% 72%;
+    --chart-5: 220 17% 66%;
+
+    --sidebar-background: 220 49% 8%;
+    --sidebar-foreground: 221 39% 93%;
+    --sidebar-primary: 226 100% 74%;
+    --sidebar-primary-foreground: 220 49% 8%;
+    --sidebar-accent: 221 45% 18%;
+    --sidebar-accent-foreground: 226 100% 74%;
+    --sidebar-border: 226 100% 74%;
+    --sidebar-ring: 226 100% 74%;
   }
 }
 
@@ -80,5 +100,45 @@
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Inputs stay at 16px so iOS does not zoom on focus. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Ledger vocabulary (docs/design/DESIGN.md section 2). */
+@layer components {
+  .kicker {
+    @apply text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
+  }
+
+  .rule-label {
+    @apply flex items-center gap-2.5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
+  }
+  .rule-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: hsl(var(--rule));
+  }
+
+  .leader {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 2px dotted hsl(var(--rule));
+    transform: translateY(-3px);
+  }
+
+  .total-rule {
+    border-top: 1px solid hsl(var(--foreground));
+    border-bottom: 4px double hsl(var(--rule-strong));
+  }
+
+  .num {
+    @apply font-mono tabular-nums;
   }
 }

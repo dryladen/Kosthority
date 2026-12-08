@@ -35,11 +35,11 @@ const ConfirmDialog = ({
     const getVariantStyles = () => {
         switch (variant) {
             case "destructive":
-                return "bg-red-500 hover:bg-red-600";
+                return "bg-overdue/100 hover:bg-red-600";
             case "warning":
-                return "bg-orange-500 hover:bg-orange-600";
+                return "bg-maint/100 hover:bg-orange-600";
             case "success":
-                return "bg-green-500 hover:bg-green-600";
+                return "bg-paid/100 hover:bg-green-600";
             default:
                 return "bg-primary hover:bg-primary/90";
         }

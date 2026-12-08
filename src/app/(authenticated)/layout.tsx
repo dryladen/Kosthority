@@ -1,9 +1,9 @@
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
-import AppNavbar from "@/components/app-navbar";
 import { auth } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 import { TRPCReactProvider } from "@/trpc/react";
+import { DesktopSidebar } from "@/components/shell/desktop-sidebar";
+import { BottomTabs } from "@/components/shell/bottom-tabs";
+import { AccessDenied } from "@/components/access-denied";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +16,18 @@ export default async function Layout({
   if (!session?.user) {
     redirect("/sign-in");
   }
+  if ((session.user as { role?: string | null }).role !== "admin") {
+    return <AccessDenied email={session.user.email || "akun ini"} />;
+  }
   return (
     <TRPCReactProvider>
-      <SidebarProvider>
-        <AppSidebar email={session.user.email || "Username"} />
-        <main className="w-full">
-          <div className="flex p-4 border-b-[1px] w-full">
-            <AppNavbar />
-          </div>
-          <div className="p-4">{children}</div>
+      <div className="min-h-dvh md:flex">
+        <DesktopSidebar email={session.user.email || "admin"} />
+        <main className="min-w-0 flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-12">
+          <div className="mx-auto w-full max-w-5xl px-4 md:px-10">{children}</div>
         </main>
-      </SidebarProvider>
+        <BottomTabs />
+      </div>
     </TRPCReactProvider>
   );
 }
