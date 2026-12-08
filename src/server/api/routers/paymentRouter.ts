@@ -1,145 +1,175 @@
 import { z } from "zod";
+import { desc, eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
-import { createClient } from "@/utils/supabase/server";
-import { Payment } from "@/utils/types";
+import { apartments, houses, payments, rentals, tenants } from "@/db/schema";
 import { paymentSchema } from "@/utils/schemas/payment";
 
 export const paymentRouter = createTRPCRouter({
-    list: authProcedure.query(async () => {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from("payments")
-            .select(`
-        id, 
-        rental_id, 
-        amount, 
-        note, 
-        for_month, 
-        created_at,
-        rentals!inner(
-          monthly_price,
-          houses!inner(name, apartments!inner(name)),
-          tenants!inner(name, phone)
-        )
-      `)
-            .order('for_month', { ascending: false });
-        if (error) throw new Error(error.message);
-        return data as unknown as (Payment & {
-            created_at: string;
-            rentals: {
-                monthly_price: string;
-                houses: { name: string; apartments: { name: string } };
-                tenants: { name: string; phone: string }
-            }
-        })[];
+  list: authProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db
+      .select({
+        id: payments.id,
+        rental_id: payments.rental_id,
+        amount: payments.amount,
+        note: payments.note,
+        for_month: payments.for_month,
+        created_at: payments.created_at,
+        monthly_price: rentals.monthly_price,
+        house_name: houses.name,
+        apartment_name: apartments.name,
+        tenant_name: tenants.name,
+        tenant_phone: tenants.phone,
+      })
+      .from(payments)
+      .innerJoin(rentals, eq(payments.rental_id, rentals.id))
+      .innerJoin(houses, eq(rentals.house_id, houses.id))
+      .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
+      .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
+      .orderBy(desc(payments.for_month));
+
+    return rows.map((row) => ({
+      id: row.id,
+      rental_id: row.rental_id,
+      amount: row.amount,
+      note: row.note ?? undefined,
+      for_month: row.for_month,
+      created_at: row.created_at,
+      rentals: {
+        monthly_price: row.monthly_price,
+        houses: {
+          name: row.house_name,
+          apartments: {
+            name: row.apartment_name,
+          },
+        },
+        tenants: {
+          name: row.tenant_name ?? "",
+          phone: row.tenant_phone ?? "",
+        },
+      },
+    }));
+  }),
+
+  getById: authProcedure
+    .input(z.string().min(1, "ID is required"))
+    .query(async ({ ctx, input }) => {
+      const paymentId = Number(input);
+      const [row] = await ctx.db
+        .select({
+          id: payments.id,
+          rental_id: payments.rental_id,
+          amount: payments.amount,
+          note: payments.note,
+          for_month: payments.for_month,
+          created_at: payments.created_at,
+          monthly_price: rentals.monthly_price,
+          house_name: houses.name,
+          apartment_name: apartments.name,
+          tenant_name: tenants.name,
+          tenant_phone: tenants.phone,
+        })
+        .from(payments)
+        .innerJoin(rentals, eq(payments.rental_id, rentals.id))
+        .innerJoin(houses, eq(rentals.house_id, houses.id))
+        .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
+        .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
+        .where(eq(payments.id, paymentId))
+        .limit(1);
+
+      if (!row) throw new Error("Payment not found");
+      return {
+        id: row.id,
+        rental_id: row.rental_id,
+        amount: row.amount,
+        note: row.note ?? undefined,
+        for_month: row.for_month,
+        created_at: row.created_at,
+        rentals: {
+          monthly_price: row.monthly_price,
+          houses: {
+            name: row.house_name,
+            apartments: {
+              name: row.apartment_name,
+            },
+          },
+          tenants: {
+            name: row.tenant_name ?? "",
+            phone: row.tenant_phone ?? "",
+          },
+        },
+      };
     }),
 
-    getById: authProcedure
-        .input(z.string().min(1, "ID is required"))
-        .query(async ({ input }) => {
-            const supabase = await createClient();
-            const { data, error } = await supabase
-                .from("payments")
-                .select(`
-          id, 
-          rental_id, 
-          amount, 
-          note, 
-          for_month, 
-          created_at,
-          rentals!inner(
-            monthly_price,
-            houses!inner(name, apartments!inner(name)),
-            tenants!inner(name, phone)
-          )
-        `)
-                .eq("id", input)
-                .single();
-            if (error) throw new Error(error.message);
-            return data as unknown as Payment & {
-                rentals: {
-                    monthly_price: string;
-                    houses: { name: string };
-                    tenants: { name: string; phone: string }
-                }
-            };
-        }),
+  getByRentalId: authProcedure
+    .input(z.string().min(1, "Rental ID is required"))
+    .query(async ({ ctx, input }) => {
+      const rentalId = Number(input);
+      const rows = await ctx.db
+        .select({
+          id: payments.id,
+          rental_id: payments.rental_id,
+          amount: payments.amount,
+          note: payments.note,
+          for_month: payments.for_month,
+          created_at: payments.created_at,
+        })
+        .from(payments)
+        .where(eq(payments.rental_id, rentalId))
+        .orderBy(desc(payments.for_month));
 
-    getByRentalId: authProcedure
-        .input(z.string().min(1, "Rental ID is required"))
-        .query(async ({ input }) => {
-            const supabase = await createClient();
-            const { data, error } = await supabase
-                .from("payments")
-                .select(`
-          id, 
-          rental_id, 
-          amount, 
-          note, 
-          for_month, 
-          created_at
-        `)
-                .eq("rental_id", input)
-                .order('for_month', { ascending: false });
-            if (error) throw new Error(error.message);
-            return data as Payment[];
-        }),
+      return rows.map((row) => ({
+        ...row,
+        note: row.note ?? undefined,
+      }));
+    }),
 
-    create: authProcedure
-        .input(paymentSchema)
-        .mutation(async ({ ctx, input }) => {
-            const supabase = await createClient();
-            
-            // Convert month format (YYYY-MM) to date format (YYYY-MM-DD) for database
-            const forMonthDate = `${input.for_month}-01`;
-            
-            const { data, error } = await supabase
-                .from("payments")
-                .insert({
-                    user_id: ctx.supabaseUser?.id,
-                    rental_id: input.rental_id,
-                    amount: input.amount,
-                    note: input.note,
-                    for_month: forMonthDate,
-                    created_at: new Date().toISOString(),
-                })
-                .select();
-            if (error) throw new Error(error.message);
-            return data;
-        }),
+  create: authProcedure
+    .input(paymentSchema)
+    .mutation(async ({ ctx, input }) => {
+      const forMonthDate = `${input.for_month}-01`;
 
-    update: authProcedure
-        .input(paymentSchema)
-        .mutation(async ({ ctx, input }) => {
-            const supabase = await createClient();
-            
-            // Convert month format (YYYY-MM) to date format (YYYY-MM-DD) for database
-            const forMonthDate = `${input.for_month}-01`;
-            
-            const { data, error } = await supabase
-                .from("payments")
-                .update({
-                    rental_id: input.rental_id,
-                    amount: input.amount,
-                    note: input.note,
-                    for_month: forMonthDate,
-                })
-                .eq("id", input.id)
-                .select();
-            if (error) throw new Error(error.message);
-            return data;
-        }),
+      const data = await ctx.db
+        .insert(payments)
+        .values({
+          user_id: ctx.user.id,
+          rental_id: input.rental_id,
+          amount: input.amount,
+          note: input.note,
+          for_month: forMonthDate,
+        })
+        .returning();
 
-    delete: authProcedure
-        .input(z.number().min(1, "ID is required"))
-        .mutation(async ({ input }) => {
-            const supabase = await createClient();
-            const { data, error } = await supabase
-                .from("payments")
-                .delete()
-                .eq("id", input)
-                .select();
-            if (error) throw new Error(error.message);
-            return data;
-        }),
+      return data;
+    }),
+
+  update: authProcedure
+    .input(paymentSchema)
+    .mutation(async ({ ctx, input }) => {
+      if (!input.id) throw new Error("ID is required");
+      const forMonthDate = `${input.for_month}-01`;
+
+      const data = await ctx.db
+        .update(payments)
+        .set({
+          rental_id: input.rental_id,
+          amount: input.amount,
+          note: input.note,
+          for_month: forMonthDate,
+        })
+        .where(eq(payments.id, input.id))
+        .returning();
+
+      return data;
+    }),
+
+  delete: authProcedure
+    .input(z.number().min(1, "ID is required"))
+    .mutation(async ({ ctx, input }) => {
+      const data = await ctx.db
+        .delete(payments)
+        .where(eq(payments.id, input))
+        .returning();
+
+      return data;
+    }),
 });

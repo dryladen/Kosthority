@@ -12,7 +12,7 @@ export function getErrorMessage(error: unknown): string {
 	let message: string;
 
 	if (error instanceof ZodError) {
-		message = error.errors[0]?.message || "Unknown validation error";
+		message = error.issues[0]?.message || "Unknown validation error";
 	// } else if (error instanceof AuthError) {
 	// 	message = error.cause?.err?.message || "Unknown authorization error";
 	} else if (error instanceof Error) {

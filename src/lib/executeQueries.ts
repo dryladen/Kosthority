@@ -1,26 +1,24 @@
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@/lib/auth/server";
 
 type Options<T> = {
-	queryFn: {
-		(): Promise<T>;
-	};
-	serverErrorMessage?: string;
-	isProtected?: boolean;
+  queryFn: {
+    (): Promise<T>;
+  };
+  serverErrorMessage?: string;
+  isProtected?: boolean;
 };
 
 export async function executeQuery<T>({
-	queryFn,
-	serverErrorMessage = "Error executing query",
-	isProtected = true,
+  queryFn,
+  isProtected = true,
 }: Options<T>) {
-	try {
-		if (isProtected) {
-			const supabase = await createClient();
-			const session = supabase.auth.getSession();
-			if (!session) throw new Error("Not authorized");
-		}
-		return await queryFn();
-	} catch (error) {
-		return null;
-	}
+  try {
+    if (isProtected) {
+      const { data: session } = await auth.getSession();
+      if (!session?.user) throw new Error("Not authorized");
+    }
+    return await queryFn();
+  } catch (error) {
+    return null;
+  }
 }

@@ -1,92 +1,150 @@
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
-import { createClient } from "@/utils/supabase/server";
+import { apartments, houses, rentals, tenants } from "@/db/schema";
 import { Rental } from "@/utils/types";
 import { rentalSchema } from "@/utils/schemas/rental";
 
 export const rentalRouter = createTRPCRouter({
-  list: authProcedure.query(async () => {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("rentals")
-      .select(`
-        id,
-        house_id,
-        tenant_id,
-        move_in,
-        move_out,
-        monthly_price,
-        status,
-        note,
-        created_at,
-        houses!inner(name, apartments!inner(name)),
-        tenants!inner(name, phone)
-      `);
-    if (error) throw new Error(error.message);
-    return data as unknown as (Rental & {
-      houses: { name: string; apartments: { name: string } };
-      tenants: { name: string; phone: string }
-    })[];
-  }),  getById: authProcedure
+  list: authProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db
+      .select({
+        id: rentals.id,
+        house_id: rentals.house_id,
+        tenant_id: rentals.tenant_id,
+        move_in: rentals.move_in,
+        move_out: rentals.move_out,
+        monthly_price: rentals.monthly_price,
+        status: rentals.status,
+        note: rentals.note,
+        created_at: rentals.created_at,
+        house_name: houses.name,
+        apartment_name: apartments.name,
+        tenant_name: tenants.name,
+        tenant_phone: tenants.phone,
+      })
+      .from(rentals)
+      .innerJoin(houses, eq(rentals.house_id, houses.id))
+      .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
+      .innerJoin(tenants, eq(rentals.tenant_id, tenants.id));
+
+    return rows.map((row) => ({
+      id: row.id,
+      house_id: row.house_id,
+      tenant_id: row.tenant_id,
+      move_in: row.move_in,
+      move_out: row.move_out,
+      monthly_price: row.monthly_price,
+      status: row.status as Rental["status"],
+      note: row.note ?? undefined,
+      created_at: row.created_at,
+      houses: {
+        name: row.house_name,
+        apartments: {
+          name: row.apartment_name,
+        },
+      },
+      tenants: {
+        name: row.tenant_name ?? "",
+        phone: row.tenant_phone ?? "",
+      },
+    }));
+  }),
+
+  getById: authProcedure
     .input(z.string().min(1, "ID is required"))
-    .query(async ({ input }) => {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("rentals")
-        .select(`
-          id,
-          house_id,
-          tenant_id,
-          move_in,
-          move_out,
-          monthly_price,
-          status,
-          note,
-          created_at,
-          house_id!inner(name, apartments!inner(name)),
-          tenants!inner(name, phone)
-        `)
-        .eq("id", input)
-        .single();
-      if (error) throw new Error(error.message);
-      return data as unknown as Rental & {
-        house: { name: string; apartments: { name: string } };
-        tenants: { name: string; phone: string }
+    .query(async ({ ctx, input }) => {
+      const rentalId = Number(input);
+      const [row] = await ctx.db
+        .select({
+          id: rentals.id,
+          house_id: rentals.house_id,
+          tenant_id: rentals.tenant_id,
+          move_in: rentals.move_in,
+          move_out: rentals.move_out,
+          monthly_price: rentals.monthly_price,
+          status: rentals.status,
+          note: rentals.note,
+          created_at: rentals.created_at,
+          house_name: houses.name,
+          apartment_name: apartments.name,
+          tenant_name: tenants.name,
+          tenant_phone: tenants.phone,
+        })
+        .from(rentals)
+        .innerJoin(houses, eq(rentals.house_id, houses.id))
+        .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
+        .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
+        .where(eq(rentals.id, rentalId))
+        .limit(1);
+
+      if (!row) throw new Error("Rental not found");
+      return {
+        id: row.id,
+        house_id: row.house_id,
+        tenant_id: row.tenant_id,
+        move_in: row.move_in,
+        move_out: row.move_out,
+        monthly_price: row.monthly_price,
+        status: row.status as Rental["status"],
+        note: row.note ?? undefined,
+        created_at: row.created_at,
+        house: {
+          name: row.house_name,
+          apartments: {
+            name: row.apartment_name,
+          },
+        },
+        tenants: {
+          name: row.tenant_name ?? "",
+          phone: row.tenant_phone ?? "",
+        },
       };
     }),
-    
+
   getByTenantId: authProcedure
     .input(z.string().min(1, "Tenant ID is required"))
-    .query(async ({ input }) => {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("rentals")
-        .select(`
-          id,
-          house_id,
-          tenant_id,
-          move_in,
-          move_out, 
-          monthly_price,
-          status,
-          note,
-          created_at,
-          houses!inner(house_id)
-        `)
-        .eq("tenant_id", input);
-      if (error) throw new Error(error.message);
-      return data as unknown as (Rental & { house: { name: string } })[];
-    }),  create: authProcedure
+    .query(async ({ ctx, input }) => {
+      const rows = await ctx.db
+        .select({
+          id: rentals.id,
+          house_id: rentals.house_id,
+          tenant_id: rentals.tenant_id,
+          move_in: rentals.move_in,
+          move_out: rentals.move_out,
+          monthly_price: rentals.monthly_price,
+          status: rentals.status,
+          note: rentals.note,
+          created_at: rentals.created_at,
+          house_name: houses.name,
+        })
+        .from(rentals)
+        .innerJoin(houses, eq(rentals.house_id, houses.id))
+        .where(eq(rentals.tenant_id, input));
+
+      return rows.map((row) => ({
+        id: row.id,
+        house_id: row.house_id,
+        tenant_id: row.tenant_id,
+        move_in: row.move_in,
+        move_out: row.move_out,
+        monthly_price: row.monthly_price,
+        status: row.status as Rental["status"],
+        note: row.note ?? undefined,
+        created_at: row.created_at,
+        house: {
+          name: row.house_name,
+        },
+      }));
+    }),
+
+  create: authProcedure
     .input(rentalSchema)
     .mutation(async ({ ctx, input }) => {
-      const supabase = await createClient();
-      
-      // Start transaction-like operations
-      // First, create the rental
-      const { data, error } = await supabase
-        .from("rentals")
-        .insert({
-          user_id: ctx.supabaseUser?.id,
+      const data = await ctx.db
+        .insert(rentals)
+        .values({
+          user_id: ctx.user.id,
           house_id: input.house_id,
           tenant_id: input.tenant_id,
           move_in: input.move_in,
@@ -94,46 +152,33 @@ export const rentalRouter = createTRPCRouter({
           monthly_price: input.monthly_price,
           status: input.status || "active",
           note: input.note,
-          created_at: new Date().toISOString(),
         })
-        .select();
-      
-      if (error) throw new Error(error.message);
-      
-      // Then, update the room status to 'occupied'
-      const { error: roomUpdateError } = await supabase
-        .from("houses")
-        .update({ status: "occupied" })
-        .eq("id", input.house_id);
-      
-      if (roomUpdateError) {
-        // If room update fails, we should ideally rollback the rental creation
-        // But since Supabase doesn't support transactions in this way,
-        // we'll throw an error and let the user retry
-        throw new Error(`Gagal mengupdate status kamar: ${roomUpdateError.message}`);
-      }
-      
+        .returning();
+
+      await ctx.db
+        .update(houses)
+        .set({ status: "occupied" })
+        .where(eq(houses.id, input.house_id));
+
       return data;
     }),
-    
+
   update: authProcedure
     .input(rentalSchema)
     .mutation(async ({ ctx, input }) => {
-      const supabase = await createClient();
-      
-      // Get the old rental data to check if house_id changed
-      const { data: oldRental, error: fetchError } = await supabase
-        .from("rentals")
-        .select("house_id")
-        .eq("id", input.id)
-        .single();
-      
-      if (fetchError) throw new Error(fetchError.message);
-      
-      // Update the rental
-      const { data, error } = await supabase
-        .from("rentals")
-        .update({
+      if (!input.id) throw new Error("ID is required");
+
+      const [oldRental] = await ctx.db
+        .select({ house_id: rentals.house_id })
+        .from(rentals)
+        .where(eq(rentals.id, input.id))
+        .limit(1);
+
+      if (!oldRental) throw new Error("Rental not found");
+
+      const data = await ctx.db
+        .update(rentals)
+        .set({
           house_id: input.house_id,
           tenant_id: input.tenant_id,
           move_in: input.move_in,
@@ -142,122 +187,87 @@ export const rentalRouter = createTRPCRouter({
           status: input.status,
           note: input.note,
         })
-        .eq("id", input.id)
-        .select();
-      
-      if (error) throw new Error(error.message);
-      
-      // If house_id changed, update room statuses
+        .where(eq(rentals.id, input.id))
+        .returning();
+
       if (oldRental.house_id !== input.house_id) {
-        // Set old room back to available
-        const { error: oldRoomError } = await supabase
-          .from("houses")
-          .update({ status: "available" })
-          .eq("id", oldRental.house_id);
-        
-        if (oldRoomError) {
-          throw new Error(`Gagal mengupdate status kamar lama: ${oldRoomError.message}`);
-        }
-        
-        // Set new room to occupied
-        const { error: newRoomError } = await supabase
-          .from("houses")
-          .update({ status: "occupied" })
-          .eq("id", input.house_id);
-        
-        if (newRoomError) {
-          throw new Error(`Gagal mengupdate status kamar baru: ${newRoomError.message}`);
-        }
+        await ctx.db
+          .update(houses)
+          .set({ status: "available" })
+          .where(eq(houses.id, oldRental.house_id));
+
+        await ctx.db
+          .update(houses)
+          .set({ status: "occupied" })
+          .where(eq(houses.id, input.house_id));
       }
-      
-      return data;
-    }),
-    
-  // Instead of delete, we change status
-  updateStatus: authProcedure
-    .input(z.object({
-      id: z.string().min(1, "ID is required"),
-      status: z.enum(["active", "completed", "terminated", "cancelled"])
-    }))
-    .mutation(async ({ input }) => {
-      const supabase = await createClient();
-      
-      // Get the rental data first to know which room to update
-      const { data: rental, error: fetchError } = await supabase
-        .from("rentals")
-        .select("house_id, status")
-        .eq("id", input.id)
-        .single();
-      
-      if (fetchError) throw new Error(fetchError.message);
-      
-      // Update the rental status
-      const { data, error } = await supabase
-        .from("rentals")
-        .update({ status: input.status })
-        .eq("id", input.id)
-        .select();
-      
-      if (error) throw new Error(error.message);
-      
-      // Update room status based on rental status
-      let newRoomStatus = "available";
-      if (input.status === "active") {
-        newRoomStatus = "occupied";
-      } else if (['completed', 'terminated', 'cancelled'].includes(input.status)) {
-        newRoomStatus = "available";
-      }
-      
-      // Only update room status if it changed from active to inactive or vice versa
-      if ((rental.status === "active" && input.status !== "active") || 
-          (rental.status !== "active" && input.status === "active")) {
-        const { error: roomUpdateError } = await supabase
-          .from("houses")
-          .update({ status: newRoomStatus })
-          .eq("id", rental.house_id);
-        
-        if (roomUpdateError) {
-          throw new Error(`Gagal mengupdate status kamar: ${roomUpdateError.message}`);
-        }
-      }
-      
+
       return data;
     }),
 
-  // Keep delete for admin purposes, but usually we should use updateStatus instead
+  updateStatus: authProcedure
+    .input(
+      z.object({
+        id: z.string().min(1, "ID is required"),
+        status: z.enum(["active", "completed", "terminated", "cancelled"]),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const rentalId = Number(input.id);
+
+      const [rental] = await ctx.db
+        .select({ house_id: rentals.house_id, status: rentals.status })
+        .from(rentals)
+        .where(eq(rentals.id, rentalId))
+        .limit(1);
+
+      if (!rental) throw new Error("Rental not found");
+
+      const data = await ctx.db
+        .update(rentals)
+        .set({ status: input.status })
+        .where(eq(rentals.id, rentalId))
+        .returning();
+
+      const newRoomStatus =
+        input.status === "active" ? "occupied" : "available";
+
+      if (
+        (rental.status === "active" && input.status !== "active") ||
+        (rental.status !== "active" && input.status === "active")
+      ) {
+        await ctx.db
+          .update(houses)
+          .set({ status: newRoomStatus })
+          .where(eq(houses.id, rental.house_id));
+      }
+
+      return data;
+    }),
+
   delete: authProcedure
     .input(z.string().min(1, "ID is required"))
-    .mutation(async ({ input }) => {
-      const supabase = await createClient();
-      
-      // Get the rental data first to know which room to update
-      const { data: rental, error: fetchError } = await supabase
-        .from("rentals")
-        .select("house_id")
-        .eq("id", input)
-        .single();
-      
-      if (fetchError) throw new Error(fetchError.message);
-      
-      // Delete the rental
-      const { data, error } = await supabase
-        .from("rentals")
-        .delete()
-        .eq("id", input)
-        .select();
-      
-      if (error) throw new Error(error.message);
-      
-      // Update the room status back to 'available'
-      const { error: roomUpdateError } = await supabase
-        .from("houses")
-        .update({ status: "available" })
-        .eq("id", rental.house_id);
-      
-      if (roomUpdateError) {
-        throw new Error(`Gagal mengupdate status kamar: ${roomUpdateError.message}`);
-      }
-      
+    .mutation(async ({ ctx, input }) => {
+      const rentalId = Number(input);
+
+      const [rental] = await ctx.db
+        .select({ house_id: rentals.house_id })
+        .from(rentals)
+        .where(eq(rentals.id, rentalId))
+        .limit(1);
+
+      if (!rental) throw new Error("Rental not found");
+
+      const data = await ctx.db
+        .delete(rentals)
+        .where(eq(rentals.id, rentalId))
+        .returning();
+
+      await ctx.db
+        .update(houses)
+        .set({ status: "available" })
+        .where(eq(houses.id, rental.house_id));
+
       return data;
     }),
 });

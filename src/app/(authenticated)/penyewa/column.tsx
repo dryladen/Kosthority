@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
+import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Tenant } from "@/utils/types";
 import { ActionColumn } from "./actionColumn";
 

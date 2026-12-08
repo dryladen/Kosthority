@@ -1,18 +1,12 @@
-import { z } from "zod";
-import { authProcedure, createTRPCRouter,  } from "../trpc";
-import { createClient } from "@/utils/supabase/server";
+import { authProcedure, createTRPCRouter } from "../trpc";
 
 export const authRouter = createTRPCRouter({
-    getUser: authProcedure.query(async ({ ctx }) => {
-        const supabase = await createClient();
-        const { data: { user: supabaseUser } } = await supabase.auth.getUser();
-        if (!supabaseUser) {
-            throw new Error("User not authenticated");
-        }
-        return {
-            id: supabaseUser.id,
-            email: supabaseUser.email,
-            role: supabaseUser.role
-        };
-    }),
+  getUser: authProcedure.query(async ({ ctx }) => {
+    return {
+      id: ctx.user.id,
+      email: ctx.user.email,
+      name: ctx.user.name,
+      role: (ctx.user as { role?: string }).role ?? "user",
+    };
+  }),
 });

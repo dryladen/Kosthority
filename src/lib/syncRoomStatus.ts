@@ -1,52 +1,43 @@
-import { createClient } from "@/utils/supabase/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { houses, rentals } from "@/db/schema";
 
 /**
  * Utility function to sync room status based on active rentals
  * This can be called periodically or when needed to ensure data consistency
  */
 export async function syncRoomStatus() {
-    const supabase = await createClient();
+  try {
+    const rooms = await db
+      .select({ id: houses.id, status: houses.status })
+      .from(houses);
 
-    try {
-        // Get all rooms
-        const { data: rooms, error: roomsError } = await supabase
-            .from("houses")
-            .select("id, status");
+    const activeRentals = await db
+      .select({ house_id: rentals.house_id })
+      .from(rentals)
+      .where(eq(rentals.status, "active"));
 
-        if (roomsError) throw roomsError;
+    const activeRoomIds = new Set(activeRentals.map((rental) => rental.house_id));
 
-        // Get all active rentals (with status = 'active')
-        const { data: activeRentals, error: rentalsError } = await supabase
-            .from("rentals")
-            .select("house_id")
-            .eq("status", "active");
+    for (const room of rooms) {
+      const shouldBeOccupied = activeRoomIds.has(room.id);
+      const currentlyOccupied = room.status === "occupied";
+      const isMaintenance = room.status === "maintenance";
 
-        if (rentalsError) throw rentalsError;
-
-        const activeRoomIds = new Set(activeRentals?.map(rental => rental.house_id) || []);
-
-        // Update room statuses
-        for (const room of rooms || []) {
-            const shouldBeOccupied = activeRoomIds.has(room.id);
-            const currentlyOccupied = room.status === 'occupied';
-            const isMaintenance = room.status === 'maintenance';
-
-            // Only update if status needs to change and room is not in maintenance
-            if (!isMaintenance && shouldBeOccupied !== currentlyOccupied) {
-                const newStatus = shouldBeOccupied ? 'occupied' : 'available';
-
-                const { error: updateError } = await supabase
-                    .from("houses")
-                    .update({ status: newStatus })
-                    .eq("id", room.id);
-
-                if (updateError) {
-                }
-            }
-        }
-
-        return { success: true, message: "Room statuses synced successfully" };
-    } catch (error) {
-        return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
+      if (!isMaintenance && shouldBeOccupied !== currentlyOccupied) {
+        const newStatus = shouldBeOccupied ? "occupied" : "available";
+        await db
+          .update(houses)
+          .set({ status: newStatus })
+          .where(eq(houses.id, room.id));
+      }
     }
+
+    return { success: true, message: "Room statuses synced successfully" };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
 }

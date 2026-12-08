@@ -13,7 +13,7 @@ export const expenseSchema = z.object({
         "tax", 
         "insurance",
         "other"
-    ]).default("other"),
+    ]),
     description: z.string().min(1, "Description is required"),
     amount: z.string().min(1, "Amount is required"),
     expense_date: z.string().min(1, "Expense date is required"),

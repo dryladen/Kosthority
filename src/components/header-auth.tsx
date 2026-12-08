@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { Button } from "./ui/button";
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@/lib/auth/server";
 import { ThemeSwitcher } from "./theme-switcher";
 
 const AuthButton = async () => {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: session } = await auth.getSession();
+  const user = session?.user;
 
   return user ? (
     <div className="flex items-center gap-4">
@@ -28,6 +25,6 @@ const AuthButton = async () => {
       </Button>
     </div>
   );
-}
+};
 
 export default AuthButton;

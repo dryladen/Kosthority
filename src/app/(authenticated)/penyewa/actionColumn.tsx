@@ -1,5 +1,6 @@
 "use client"
-import { Row } from "@tanstack/react-table";
+import { RowData } from "@tanstack/react-table";
+import { LegacyRow as Row } from "@tanstack/react-table/legacy";
 import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,12 +18,12 @@ import { toast } from "sonner";
 import { Tenant } from "@/utils/types";
 import TenantForm from "./tenantForm";
 
-interface ActionColumnProps<TData>
+interface ActionColumnProps<TData extends RowData>
   extends React.HTMLAttributes<HTMLDivElement> {
   row: Row<TData>;
 }
 
-export function ActionColumn<TData>({ row }: ActionColumnProps<TData>) {
+export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<TData>) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
 

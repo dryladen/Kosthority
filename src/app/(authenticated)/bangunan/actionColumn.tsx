@@ -1,5 +1,6 @@
 "use client"
-import { Row } from "@tanstack/react-table";
+import { RowData } from "@tanstack/react-table";
+import { LegacyRow as Row } from "@tanstack/react-table/legacy";
 import { MoreHorizontal, ReceiptText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,12 +17,12 @@ import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { api } from "@/trpc/react";
 import { toast } from "sonner";
 
-interface ActionColumnProps<TData>
+interface ActionColumnProps<TData extends RowData>
   extends React.HTMLAttributes<HTMLDivElement> {
   row: Row<TData>;
 }
 
-export function ActionColumn<TData>({ row }: ActionColumnProps<TData>) {
+export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<TData>) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const deleteApartment = api.apartment.delete.useMutation({

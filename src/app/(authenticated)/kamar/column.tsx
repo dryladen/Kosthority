@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
+import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { ActionColumn } from "./actionColumn";
 import { Room } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";

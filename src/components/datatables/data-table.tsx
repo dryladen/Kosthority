@@ -1,17 +1,20 @@
 "use client";
 
 import {
-  ColumnDef,
   flexRender,
+  SortingState,
+  ColumnFiltersState,
+  ColumnVisibilityState,
+  RowData,
+} from "@tanstack/react-table";
+import {
+  LegacyColumnDef as ColumnDef,
   getCoreRowModel,
   getPaginationRowModel,
-  useReactTable,
-  SortingState,
+  useLegacyTable as useReactTable,
   getSortedRowModel,
-  ColumnFiltersState,
   getFilteredRowModel,
-  VisibilityState,
-} from "@tanstack/react-table";
+} from "@tanstack/react-table/legacy";
 
 import {
   Table,
@@ -32,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import * as React from "react";
 import { Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
-interface DataTableProps<TData, TValue> {
+interface DataTableProps<TData extends RowData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   children?: React.ReactNode;
@@ -41,7 +44,7 @@ interface DataTableProps<TData, TValue> {
   searchPlaceholder?: string;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData, TValue>({
   columns,
   data,
   children,
@@ -54,10 +57,10 @@ export function DataTable<TData, TValue>({
     []
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<ColumnVisibilityState>({});
   const table = useReactTable({
     data,
-    columns,
+    columns: columns as ColumnDef<TData, unknown>[],
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
