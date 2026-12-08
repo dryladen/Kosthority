@@ -171,13 +171,13 @@ const RentalForm = ({
               <Input
                 control={form.control}
                 name="move_in"
-                label="Tanggal Masuk"
+                label="Mulai sewa"
                 type="date"
               />
               <Input
                 control={form.control}
                 name="move_out"
-                label="Tanggal Keluar"
+                label="Akhir sewa"
                 type="date"
               />
             </div>
@@ -234,7 +234,7 @@ const RentalForm = ({
       {!modeUpdate && (
         <Button type="button" onClick={handleButtonClick}>
           <PlusCircle size={16} />
-          <span className="hidden sm:flex">Tambah data</span>
+          <span className="sr-only sm:not-sr-only">Tambah data</span>
         </Button>
       )}
     </>

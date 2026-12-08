@@ -38,6 +38,7 @@ export const columns: ColumnDef<Apartment>[] = [
   {
     accessorKey: "created_at",
     header: "Tanggal dibuat",
+    meta: { className: "hidden md:table-cell" },
     cell: ({ row }) => {
       const created_at = new Date(row.getValue("created_at"));
       const formattedDate = created_at.toLocaleDateString("id-ID", {

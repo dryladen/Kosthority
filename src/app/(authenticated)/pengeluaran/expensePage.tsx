@@ -9,7 +9,7 @@ export default async function ExpensePage() {
   return (
     <HydrateClient>
       <div className="space-y-4">
-        <DataTable title="Pengeluaran" search="category" columns={columns} data={data ?? []}>
+        <DataTable title="Pengeluaran" tabs={[{ label: "Ringkasan", href: "/keuangan" }, { label: "Pengeluaran", href: "/pengeluaran" }]} search="category" columns={columns} data={data ?? []}>
           <ExpenseForm 
             title="Tambah Pengeluaran" 
             description="Tambahkan data pengeluaran baru"

@@ -27,7 +27,7 @@ export const columns: ColumnDef<Tenant>[] = [
       return (
         <a 
           href={`tel:${phone}`} 
-          className="text-blue-600 hover:text-blue-800 hover:underline"
+          className="text-primary hover:underline"
         >
           {phone}
         </a>
@@ -63,6 +63,7 @@ export const columns: ColumnDef<Tenant>[] = [
   {
     accessorKey: "created_at",
     header: "Tanggal dibuat",
+    meta: { className: "hidden md:table-cell" },
     cell: ({ row }) => {
       const created_at = new Date(row.getValue("created_at"));
       const formattedDate = created_at.toLocaleDateString("id-ID", {

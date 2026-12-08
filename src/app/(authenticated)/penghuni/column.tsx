@@ -4,6 +4,9 @@ import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Rental } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
 import { ActionColumn } from "./actionColumn";
+import { StatusMark } from "@/components/status-mark";
+import { formatRupiah } from "@/lib/money";
+import { todayJakarta } from "@/lib/dates";
 
 // This type is used to define the shape of our data.
 type RentalWithRelations = Rental & { 
@@ -27,7 +30,7 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
       const tenant = row.original.tenants;
       return (
         <div>
-          <div className="font-medium">{tenant?.name || "N/A"}</div>
+          <div className="font-medium">{tenant?.name || "-"}</div>
           <div className="text-sm text-muted-foreground">{tenant?.phone || ""}</div>
         </div>
       );
@@ -40,7 +43,7 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
       const house = row.original.houses;
       return (
         <div>
-          <div className="font-medium">{house.name || "N/A"}</div>
+          <div className="font-medium">{house.name || "-"}</div>
           <div className="text-sm text-muted-foreground">{house?.apartments?.name || ""}</div>
         </div>
       );
@@ -48,7 +51,7 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
   },
   {
     accessorKey: "move_in",
-    header: "Masuk",
+    header: "Mulai sewa",
     cell: ({ row }) => {
       const moveIn = new Date(row.getValue("move_in"));
       const formattedDate = moveIn.toLocaleDateString("id-ID", {
@@ -61,11 +64,10 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
   },
   {
     accessorKey: "move_out",
-    header: "Keluar",
+    header: "Akhir sewa",
     cell: ({ row }) => {
       const moveOut = new Date(row.getValue("move_out"));
-      const today = new Date();
-      const isExpired = moveOut < today;
+      const isExpired = (row.getValue("move_out") as string).slice(0, 10) < todayJakarta();
       
       const formattedDate = moveOut.toLocaleDateString("id-ID", {
         year: "numeric",
@@ -77,9 +79,7 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
         <div className="flex items-center gap-2">
           <span>{formattedDate}</span>
           {isExpired && (
-            <Badge variant="destructive" className="text-xs">
-              Expired
-            </Badge>
+            <span className="text-xs font-semibold text-overdue">Lewat</span>
           )}
         </div>
       );
@@ -89,12 +89,7 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
     accessorKey: "monthly_price",
     header: "Harga/Bulan",
     cell: ({ row }) => {
-      const price = parseFloat(row.getValue("monthly_price"));
-      const formatted = new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-      }).format(price);
-      return <span>{formatted}</span>;
+      return <span className="num font-semibold">{formatRupiah(row.getValue("monthly_price") as string)}</span>;
     },
   },
   {
@@ -109,20 +104,17 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
         cancelled: "Dibatalkan"
       };
       
-      const statusColors = {
-        active: "bg-green-100 text-green-800",
-        completed: "bg-blue-100 text-blue-800",
-        terminated: "bg-orange-100 text-orange-800",
-        cancelled: "bg-red-100 text-red-800"
-      };
-      
+      const tones = {
+        active: "paid",
+        completed: "neutral",
+        terminated: "maint",
+        cancelled: "neutral",
+      } as const;
+
       return (
-        <Badge 
-          variant="secondary" 
-          className={statusColors[status as keyof typeof statusColors] || "bg-gray-100 text-gray-800"}
-        >
+        <StatusMark tone={tones[status as keyof typeof tones] ?? "neutral"}>
           {statusLabels[status as keyof typeof statusLabels] || status}
-        </Badge>
+        </StatusMark>
       );
     },
   },

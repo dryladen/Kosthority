@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { ChevronLeft, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,22 +69,14 @@ const PageDetails = ({
                 isUpdateOpen={isUpdate}
                 setUpdateOpen={setIsUpdate}
             />
-            <div className="flex items-center md:hidden gap-2">
-                <Link href="/bangunan">
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        type="button"
-                        className="h-7 w-7"
-                    >
-                        <ChevronLeft className="h-4 w-4" />
-                        <span className="sr-only">Kembali</span>
-                    </Button>
-                </Link>
-                <h1 className="flex-1 shrink-0 whitespace-nowrap text-2xl font-semibold tracking-tight sm:grow-0">
-                    {data.name}
-                </h1>
-            </div>
+            <PageHeader
+                title={data.name}
+                kicker={
+                    <Link href="/bangunan" className="hover:underline">
+                        ‹ Bangunan
+                    </Link>
+                }
+            />
             <div className="hidden items-center gap-2 md:flex md:justify-end md:flex-grow">
                 <Button onClick={() => setIsUpdate(true)} type="submit" size="sm">
                     Edit Data

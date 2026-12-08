@@ -65,7 +65,7 @@ export default function ActionColumn({ row }: ActionColumnProps) {
               Lihat Bukti
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-red-600">
+          <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-destructive">
             <Trash2 className="h-4 w-4 mr-2" />
             Hapus
           </DropdownMenuItem>

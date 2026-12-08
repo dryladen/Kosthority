@@ -205,7 +205,7 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
                             <DropdownMenuItem asChild>
                                 <Button
                                     onClick={handleTerminateClick}
-                                    className="w-full justify-start h-fit border-0 text-orange-600 hover:text-orange-700"
+                                    className="w-full justify-start h-fit border-0 text-maint"
                                     variant="ghost"
                                 >
                                     <XCircle className="h-4 w-4" />
@@ -215,7 +215,7 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
                             <DropdownMenuItem asChild>
                                 <Button
                                     onClick={handleCancelClick}
-                                    className="w-full justify-start h-fit border-0 text-red-600 hover:text-red-700"
+                                    className="w-full justify-start h-fit border-0 text-destructive hover:text-overdue"
                                     variant="ghost"
                                 >
                                     <Ban className="h-4 w-4" />

@@ -168,7 +168,7 @@ const NoteForm = ({
                                 {...form.register("content")}
                             />
                             {form.formState.errors.content && (
-                                <p className="text-sm text-red-500">
+                                <p className="text-sm text-overdue">
                                     {form.formState.errors.content.message}
                                 </p>
                             )}

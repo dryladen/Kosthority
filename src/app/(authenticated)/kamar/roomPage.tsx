@@ -9,7 +9,7 @@ export default async function RoomPage() {
   return (
     <HydrateClient>
       <div className="space-y-4">
-        <DataTable title="Kamar" columns={columns} data={data ?? []}>
+        <DataTable title="Kamar" tabs={[{ label: "Kamar", href: "/kamar" }, { label: "Penghuni", href: "/penghuni" }]} columns={columns} data={data ?? []}>
           <RoomForm 
             title="Tambah Data" 
             description="Tambahkan kamar baru"

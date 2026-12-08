@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/page-header";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -106,10 +107,7 @@ export default function NotePage() {
     if (isLoading) {
         return (
             <div className="space-y-6">
-                <div className="space-y-2">
-                    <h1 className="text-3xl font-bold">Catatan</h1>
-                    <p className="text-muted-foreground">Kelola catatan dan pengingat untuk operasional kost</p>
-                </div>
+                <PageHeader title="Catatan" />
 
                 {/* Header skeleton */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -154,12 +152,7 @@ export default function NotePage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="space-y-2">
-                <h1 className="text-3xl font-bold">Catatan</h1>
-                <p className="text-muted-foreground">
-                    Kelola catatan dan pengingat untuk operasional kost
-                </p>
-            </div>
+            <PageHeader title="Catatan" />
 
             {/* Action Bar */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -211,7 +204,7 @@ export default function NotePage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Catatan</CardTitle>
-                        <NotebookText className="h-4 w-4 text-blue-500" />
+                        <NotebookText className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{notes?.length || 0}</div>
@@ -221,7 +214,7 @@ export default function NotePage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Prioritas Tinggi</CardTitle>
-                        <AlertCircle className="h-4 w-4 text-red-500" />
+                        <AlertCircle className="h-4 w-4 text-overdue" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">
@@ -233,7 +226,7 @@ export default function NotePage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Perawatan</CardTitle>
-                        <Clock className="h-4 w-4 text-orange-500" />
+                        <Clock className="h-4 w-4 text-maint" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">
@@ -315,7 +308,7 @@ export default function NotePage() {
                                         size="sm"
                                         variant="ghost"
                                         onClick={() => handleDelete(note)}
-                                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-overdue hover:text-overdue"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

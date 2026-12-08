@@ -9,7 +9,7 @@ export default async function RentalPage() {
   return (
     <HydrateClient>
       <div className="space-y-4">
-        <DataTable title="Penghuni Sewa" search="tenantName" columns={columns} data={data ?? []}>
+        <DataTable title="Penghuni" tabs={[{ label: "Kamar", href: "/kamar" }, { label: "Penghuni", href: "/penghuni" }]} search="tenantName" columns={columns} data={data ?? []}>
           <RentalForm 
             title="Tambah Penghuni" 
             description="Tambahkan penghuni baru"

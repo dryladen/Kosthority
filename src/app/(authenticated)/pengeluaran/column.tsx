@@ -5,13 +5,14 @@ import { Expense } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
 import { expenseCategoryLabels } from "@/utils/schemas/expense";
 import ActionColumn from "./actionColumn";
+import { formatRupiah } from "@/lib/money";
 
 export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = [
   {
     accessorKey: "expense_date",
     header: ({ column }) => (
       <button
-        className="flex items-center space-x-2 hover:bg-gray-100 p-2 rounded"
+        className="flex items-center space-x-2 hover:bg-secondary p-2 rounded"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
         <span>Tanggal</span>
@@ -43,23 +44,7 @@ export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = 
       const category = row.getValue("category") as keyof typeof expenseCategoryLabels;
       const label = expenseCategoryLabels[category];
       
-      const badgeColors = {
-        electricity: "bg-yellow-100 text-yellow-800",
-        water: "bg-blue-100 text-blue-800", 
-        maintenance: "bg-green-100 text-green-800",
-        repair: "bg-red-100 text-red-800",
-        cleaning: "bg-purple-100 text-purple-800",
-        supplies: "bg-gray-100 text-gray-800",
-        tax: "bg-orange-100 text-orange-800",
-        insurance: "bg-indigo-100 text-indigo-800",
-        other: "bg-gray-100 text-gray-800"
-      };
-      
-      return (
-        <Badge className={badgeColors[category] || badgeColors.other}>
-          {label}
-        </Badge>
-      );
+      return <Badge variant="outline">{label}</Badge>;
     },
   },
   {
@@ -78,12 +63,7 @@ export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = 
     accessorKey: "amount",
     header: "Jumlah",
     cell: ({ row }) => {
-      const amount = parseFloat(row.getValue("amount"));
-      const formatted = new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-      }).format(amount);
-      return <div className="font-medium text-red-600">{formatted}</div>;
+      return <div className="num font-semibold">{formatRupiah(row.getValue("amount") as string)}</div>;
     },
   },
   {
@@ -126,6 +106,7 @@ export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = 
   {
     accessorKey: "created_at",
     header: "Dibuat",
+    meta: { className: "hidden md:table-cell" },
     cell: ({ row }) => {
       const created_at = new Date(row.getValue("created_at"));
       const formattedDate = created_at.toLocaleDateString("id-ID", {

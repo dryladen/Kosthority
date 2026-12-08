@@ -170,7 +170,7 @@ const TenantForm = ({
       {!modeUpdate && (
         <Button type="button" onClick={handleButtonClick}>
           <PlusCircle size={16} />
-          <span className="hidden sm:flex">Tambah data</span>
+          <span className="sr-only sm:not-sr-only">Tambah data</span>
         </Button>
       )}
     </>

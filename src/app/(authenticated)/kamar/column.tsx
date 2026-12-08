@@ -4,6 +4,8 @@ import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { ActionColumn } from "./actionColumn";
 import { Room } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
+import { StatusMark } from "@/components/status-mark";
+import { formatRupiah } from "@/lib/money";
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
@@ -27,27 +29,16 @@ export const columns: ColumnDef<RoomWithApartment>[] = [
     header: "Status",
     cell: ({ row }) => {
       const status = row.getValue("status") as string;
-      const variant = status === "available" ? "default" : 
-                    status === "occupied" ? "destructive" : 
-                    status === "maintenance" ? "secondary" : "outline";
-      
-      const displayStatus = status === "available" ? "Tersedia" :
-                           status === "occupied" ? "Terisi" :
-                           status === "maintenance" ? "Maintenance" : status;
-      
-      return <Badge variant={variant}>{displayStatus}</Badge>;
+      if (status === "occupied") return <StatusMark tone="paid">Terisi</StatusMark>;
+      if (status === "maintenance") return <StatusMark tone="maint">Perawatan</StatusMark>;
+      return <StatusMark tone="neutral">Kosong</StatusMark>;
     },
   },
   {
     accessorKey: "price",
     header: "Harga",
     cell: ({ row }) => {
-      const price = parseFloat(row.getValue("price"));
-      const formatted = new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-      }).format(price);
-      return <span>{formatted}</span>;
+      return <span className="num font-semibold">{formatRupiah(row.getValue("price") as string)}</span>;
     },
   },
   {
@@ -55,12 +46,13 @@ export const columns: ColumnDef<RoomWithApartment>[] = [
     header: "Bangunan",
     cell: ({ row }) => {
       const apartment = row.original.apartments;
-      return <span>{apartment?.name || "N/A"}</span>;
+      return <span>{apartment?.name || "-"}</span>;
     },
   },
   {
     accessorKey: "created_at",
     header: "Tanggal dibuat",
+    meta: { className: "hidden md:table-cell" },
     cell: ({ row }) => {
       const created_at = new Date(row.getValue("created_at"));
       const formattedDate = created_at.toLocaleDateString("id-ID", {
