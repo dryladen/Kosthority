@@ -18,6 +18,11 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
   errorFormatter({ shape, error }) {
     return {
       ...shape,
+      // Show the first validation message ("Jumlah harus berupa angka...") instead of a raw JSON dump.
+      message:
+        error.cause instanceof ZodError
+          ? (error.cause.issues[0]?.message ?? shape.message)
+          : shape.message,
       data: {
         ...shape.data,
         zodError:
@@ -41,11 +46,19 @@ const timingMiddleware = t.middleware(async ({ next }) => {
 
 export const publicProcedure = t.procedure.use(timingMiddleware);
 
+// ADR 0002: single-owner app. Only the admin role may use the data API.
 export const authProcedure = t.procedure.use(async ({ ctx, next }) => {
   if (!ctx.user) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
-      message: "You must be logged in to do that.",
+      message: "Silakan masuk terlebih dahulu.",
+    });
+  }
+  const role = (ctx.user as { role?: string | null }).role;
+  if (role !== "admin") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Akun ini tidak punya akses ke data Kosthority.",
     });
   }
   return await next({

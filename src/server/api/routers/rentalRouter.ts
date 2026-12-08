@@ -4,6 +4,14 @@ import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments, houses, rentals, tenants } from "@/db/schema";
 import { Rental } from "@/utils/types";
 import { rentalSchema } from "@/utils/schemas/rental";
+import {
+  assertDeletable,
+  assertRoomFreeForRental,
+  countPaymentsForRental,
+  syncRoomStatusFor,
+  capMoveOut,
+} from "@/server/rules";
+import { todayJakarta } from "@/lib/dates";
 
 export const rentalRouter = createTRPCRouter({
   list: authProcedure.query(async ({ ctx }) => {
@@ -141,6 +149,10 @@ export const rentalRouter = createTRPCRouter({
   create: authProcedure
     .input(rentalSchema)
     .mutation(async ({ ctx, input }) => {
+      if (input.status === "active") {
+        await assertRoomFreeForRental(ctx.db, input.house_id);
+      }
+
       const data = await ctx.db
         .insert(rentals)
         .values({
@@ -155,10 +167,7 @@ export const rentalRouter = createTRPCRouter({
         })
         .returning();
 
-      await ctx.db
-        .update(houses)
-        .set({ status: "occupied" })
-        .where(eq(houses.id, input.house_id));
+      await syncRoomStatusFor(ctx.db, input.house_id);
 
       return data;
     }),
@@ -176,13 +185,17 @@ export const rentalRouter = createTRPCRouter({
 
       if (!oldRental) throw new Error("Rental not found");
 
+      if (input.status === "active") {
+        await assertRoomFreeForRental(ctx.db, input.house_id, input.id);
+      }
+
       const data = await ctx.db
         .update(rentals)
         .set({
           house_id: input.house_id,
           tenant_id: input.tenant_id,
           move_in: input.move_in,
-          move_out: input.move_out,
+          move_out: capMoveOut(input.status, input.move_out, todayJakarta()),
           monthly_price: input.monthly_price,
           status: input.status,
           note: input.note,
@@ -190,16 +203,9 @@ export const rentalRouter = createTRPCRouter({
         .where(eq(rentals.id, input.id))
         .returning();
 
+      await syncRoomStatusFor(ctx.db, input.house_id);
       if (oldRental.house_id !== input.house_id) {
-        await ctx.db
-          .update(houses)
-          .set({ status: "available" })
-          .where(eq(houses.id, oldRental.house_id));
-
-        await ctx.db
-          .update(houses)
-          .set({ status: "occupied" })
-          .where(eq(houses.id, input.house_id));
+        await syncRoomStatusFor(ctx.db, oldRental.house_id);
       }
 
       return data;
@@ -216,31 +222,31 @@ export const rentalRouter = createTRPCRouter({
       const rentalId = Number(input.id);
 
       const [rental] = await ctx.db
-        .select({ house_id: rentals.house_id, status: rentals.status })
+        .select({
+          house_id: rentals.house_id,
+          status: rentals.status,
+          move_out: rentals.move_out,
+        })
         .from(rentals)
         .where(eq(rentals.id, rentalId))
         .limit(1);
 
       if (!rental) throw new Error("Rental not found");
 
+      if (input.status === "active" && rental.status !== "active") {
+        await assertRoomFreeForRental(ctx.db, rental.house_id, rentalId);
+      }
+
       const data = await ctx.db
         .update(rentals)
-        .set({ status: input.status })
+        .set({
+          status: input.status,
+          move_out: capMoveOut(input.status, rental.move_out, todayJakarta()),
+        })
         .where(eq(rentals.id, rentalId))
         .returning();
 
-      const newRoomStatus =
-        input.status === "active" ? "occupied" : "available";
-
-      if (
-        (rental.status === "active" && input.status !== "active") ||
-        (rental.status !== "active" && input.status === "active")
-      ) {
-        await ctx.db
-          .update(houses)
-          .set({ status: newRoomStatus })
-          .where(eq(houses.id, rental.house_id));
-      }
+      await syncRoomStatusFor(ctx.db, rental.house_id);
 
       return data;
     }),
@@ -258,15 +264,22 @@ export const rentalRouter = createTRPCRouter({
 
       if (!rental) throw new Error("Rental not found");
 
+      await assertDeletable(
+        [
+          {
+            label: "pembayaran tercatat (ubah status sewa menjadi Dibatalkan sebagai gantinya)",
+            run: () => countPaymentsForRental(ctx.db, rentalId),
+          },
+        ],
+        "Sewa"
+      );
+
       const data = await ctx.db
         .delete(rentals)
         .where(eq(rentals.id, rentalId))
         .returning();
 
-      await ctx.db
-        .update(houses)
-        .set({ status: "available" })
-        .where(eq(houses.id, rental.house_id));
+      await syncRoomStatusFor(ctx.db, rental.house_id);
 
       return data;
     }),

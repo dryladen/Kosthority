@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, eq, gte, inArray, lt, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
 import {
   apartments,
@@ -9,8 +9,12 @@ import {
   rentals,
   tenants,
 } from "@/db/schema";
+import { computeArrears } from "@/lib/arrears";
+import { todayJakarta } from "@/lib/dates";
+import { toRupiahNumber } from "@/lib/money";
 
 export const reportRouter = createTRPCRouter({
+  // ADR 0006/0008: every non-cancelled rental, arrears from the single computeArrears function.
   paymentStatus: authProcedure.query(async ({ ctx }) => {
     const rawRentals = await ctx.db
       .select({
@@ -30,7 +34,7 @@ export const reportRouter = createTRPCRouter({
       .innerJoin(houses, eq(rentals.house_id, houses.id))
       .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
       .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
-      .where(eq(rentals.status, "active"));
+      .where(ne(rentals.status, "cancelled"));
 
     const typedRentals = rawRentals.map((r) => ({
       id: r.id,
@@ -60,108 +64,61 @@ export const reportRouter = createTRPCRouter({
               rental_id: payments.rental_id,
               amount: payments.amount,
               for_month: payments.for_month,
+              created_at: payments.created_at,
             })
             .from(payments)
             .where(inArray(payments.rental_id, rentalIds))
         : [];
 
-    const paymentStatus = typedRentals.map((rental) => {
+    const today = todayJakarta();
+
+    return typedRentals.map((rental) => {
       const rentalPayments = rentalPaymentsAll.filter(
         (p) => p.rental_id === rental.id
       );
+      const monthlyPrice = toRupiahNumber(rental.monthly_price);
 
-      const moveInDateStr = rental.move_in;
-      const [yearStr, monthStr] = moveInDateStr.split("-");
-      const moveInYear = parseInt(yearStr);
-      const moveInMonth = parseInt(monthStr);
+      const arrears = computeArrears({
+        moveIn: rental.move_in,
+        moveOut: rental.move_out,
+        monthlyPrice,
+        payments: rentalPayments.map((p) => ({
+          amount: toRupiahNumber(p.amount),
+        })),
+        today,
+      });
 
-      const currentDate = new Date();
-      const checkUntilYear = currentDate.getFullYear();
-      const checkUntilMonth = currentDate.getMonth() - 1;
-
-      let monthCount = 0;
-
-      const startMonth = new Date(Date.UTC(moveInYear, moveInMonth - 1, 1));
-      const endMonth = new Date(Date.UTC(checkUntilYear, checkUntilMonth, 1));
-
-      for (
-        let d = new Date(startMonth);
-        d <= endMonth;
-        d.setUTCMonth(d.getUTCMonth() + 1)
-      ) {
-        monthCount++;
-      }
-
-      const totalMonthsRented = Math.max(1, monthCount);
-
-      const totalPaid = rentalPayments.reduce(
-        (sum, payment) => sum + parseFloat(payment.amount),
-        0
+      const lastPaymentAt = rentalPayments.reduce<string | null>(
+        (latest, p) => (latest === null || p.created_at > latest ? p.created_at : latest),
+        null
       );
-      const monthlyPrice = parseFloat(rental.monthly_price);
-      const expectedTotal = monthlyPrice * totalMonthsRented;
-      const balance = totalPaid - expectedTotal;
-
-      const paidMonths = rentalPayments.map((p) => p.for_month).sort();
-
-      const missingMonths: string[] = [];
-      const partialPaymentMonths: {
-        month: string;
-        paid: number;
-        remaining: number;
-      }[] = [];
-
-      for (
-        let d = new Date(startMonth);
-        d <= endMonth;
-        d.setUTCMonth(d.getUTCMonth() + 1)
-      ) {
-        const mStr = d.toISOString().slice(0, 7);
-        const monthPayments = rentalPayments.filter((p) =>
-          p.for_month.startsWith(mStr)
-        );
-        const totalPaidForMonth = monthPayments.reduce(
-          (sum, payment) => sum + parseFloat(payment.amount),
-          0
-        );
-
-        if (monthPayments.length === 0) {
-          missingMonths.push(mStr);
-        } else if (totalPaidForMonth < monthlyPrice) {
-          partialPaymentMonths.push({
-            month: mStr,
-            paid: totalPaidForMonth,
-            remaining: monthlyPrice - totalPaidForMonth,
-          });
-        }
-      }
 
       return {
         rental,
-        totalPaid,
-        expectedTotal,
-        balance,
         monthlyPrice,
-        totalMonthsRented,
-        paidMonths: paidMonths.length,
-        missingMonths,
-        partialPaymentMonths,
+        totalPaid: arrears.totalPaid,
+        // Legacy shape kept for existing pages: expected = due so far, balance < 0 means behind.
+        expectedTotal: arrears.totalDue,
+        balance: arrears.totalPaid - arrears.totalDue,
+        totalMonthsRented: arrears.months.filter((m) => m.dueDate < today).length,
+        paidMonths: arrears.months.filter((m) => m.status === "lunas").length,
+        missingMonths: arrears.missingMonths,
+        partialPaymentMonths: arrears.partialPaymentMonths,
         status:
-          balance >= 0
-            ? balance > monthlyPrice
-              ? "overpaid"
-              : "current"
-            : "behind",
-        lastPayment:
-          rentalPayments.length > 0
-            ? Math.max(
-                ...rentalPayments.map((p) => new Date(p.for_month).getTime())
-              )
-            : null,
+          arrears.status === "menunggak"
+            ? ("behind" as const)
+            : arrears.status === "lebih_bayar"
+              ? ("overpaid" as const)
+              : ("current" as const),
+        lastPaymentAt,
+        // New in ADR 0008.
+        outstanding: arrears.outstanding,
+        credit: arrears.credit,
+        lateDays: arrears.lateDays,
+        oldestUnpaidMonth: arrears.oldestUnpaidMonth,
+        arrears,
       };
     });
-
-    return paymentStatus;
   }),
 
   rentalPaymentDetail: authProcedure
@@ -224,9 +181,20 @@ export const reportRouter = createTRPCRouter({
         .where(eq(payments.rental_id, rentalId))
         .orderBy(asc(payments.for_month));
 
+      const arrears = computeArrears({
+        moveIn: typedRental.move_in,
+        moveOut: typedRental.move_out,
+        monthlyPrice: toRupiahNumber(typedRental.monthly_price),
+        payments: rentalPayments.map((p) => ({
+          amount: toRupiahNumber(p.amount),
+        })),
+        today: todayJakarta(),
+      });
+
       return {
         rental: typedRental,
         payments: rentalPayments,
+        arrears,
       };
     }),
 
@@ -234,7 +202,7 @@ export const reportRouter = createTRPCRouter({
     .input(
       z.object({
         apartment_id: z.string().optional(),
-        year: z.number().min(2020).max(2030),
+        year: z.number().min(2020).max(2100),
         month: z.number().min(1).max(12),
       })
     )
@@ -312,11 +280,11 @@ export const reportRouter = createTRPCRouter({
         .where(and(...expenseConditions));
 
       const totalIncome = typedPayments.reduce(
-        (sum, payment) => sum + parseFloat(payment.amount),
+        (sum, payment) => sum + toRupiahNumber(payment.amount),
         0
       );
       const totalExpenses = typedExpenses.reduce(
-        (sum, expense) => sum + parseFloat(expense.amount),
+        (sum, expense) => sum + toRupiahNumber(expense.amount),
         0
       );
       const netIncome = totalIncome - totalExpenses;
@@ -344,7 +312,7 @@ export const reportRouter = createTRPCRouter({
               expensesByCategory: {},
             };
           }
-          apartmentReports[apartmentName].income += parseFloat(payment.amount);
+          apartmentReports[apartmentName].income += toRupiahNumber(payment.amount);
         });
 
         typedExpenses.forEach((expense) => {
@@ -358,13 +326,13 @@ export const reportRouter = createTRPCRouter({
               expensesByCategory: {},
             };
           }
-          apartmentReports[apartmentName].expenses += parseFloat(expense.amount);
+          apartmentReports[apartmentName].expenses += toRupiahNumber(expense.amount);
 
           if (!apartmentReports[apartmentName].expensesByCategory[expense.category]) {
             apartmentReports[apartmentName].expensesByCategory[expense.category] = 0;
           }
           apartmentReports[apartmentName].expensesByCategory[expense.category] +=
-            parseFloat(expense.amount);
+            toRupiahNumber(expense.amount);
         });
 
         Object.values(apartmentReports).forEach((report) => {
@@ -377,7 +345,7 @@ export const reportRouter = createTRPCRouter({
           if (!acc[expense.category]) {
             acc[expense.category] = 0;
           }
-          acc[expense.category] += parseFloat(expense.amount);
+          acc[expense.category] += toRupiahNumber(expense.amount);
           return acc;
         },
         {} as Record<string, number>

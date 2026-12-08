@@ -34,6 +34,8 @@ const RoomForm = ({
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // ADR 0005: occupied follows active rentals, so it is never picked by hand.
+  const isOccupied = modeUpdate && data?.status === "occupied";
 
   // Fetch apartments for selection
   const { data: apartments, isLoading: apartmentsLoading } = api.apartment.list.useQuery();
@@ -48,7 +50,7 @@ const RoomForm = ({
     } : {
       id: data?.id || "",
       name: data?.name || "",
-      status: data?.status || "available",
+      status: (data?.status as z.infer<typeof roomSchema>["status"]) || "available",
       price: data?.price || "",
       apartment_id: data?.apartment_id || "",
     },
@@ -144,11 +146,14 @@ const RoomForm = ({
                     <FormControl>
                       <select
                         {...field}
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={isOccupied}
+                        className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <option value="available">Tersedia</option>
-                        <option value="occupied">Terisi</option>
-                        <option value="maintenance">Maintenance</option>
+                        <option value="available">Kosong</option>
+                        {isOccupied && (
+                          <option value="occupied">Terisi (mengikuti sewa aktif)</option>
+                        )}
+                        <option value="maintenance">Perawatan</option>
                       </select>
                     </FormControl>
                     <FormMessage />
@@ -175,9 +180,9 @@ const RoomForm = ({
                     <select
                       {...field}
                       disabled={apartmentsLoading}
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <option value="">{apartmentsLoading ? "Loading..." : "Pilih bangunan"}</option>
+                      <option value="">{apartmentsLoading ? "Memuat..." : "Pilih bangunan"}</option>
                       {apartments?.map((apartment) => (
                         <option key={apartment.id} value={apartment.id}>
                           {apartment.name}
@@ -203,7 +208,7 @@ const RoomForm = ({
       {!modeUpdate && (
         <Button type="button" onClick={handleButtonClick}>
           <PlusCircle size={16} />
-          <span className="hidden sm:flex">Tambah data</span>
+          <span className="sr-only sm:not-sr-only">Tambah data</span>
         </Button>
       )}
     </>

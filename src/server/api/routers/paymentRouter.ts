@@ -3,6 +3,8 @@ import { desc, eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments, houses, payments, rentals, tenants } from "@/db/schema";
 import { paymentSchema } from "@/utils/schemas/payment";
+import { assertPaymentAllowed } from "@/server/rules";
+import { TRPCError } from "@trpc/server";
 
 export const paymentRouter = createTRPCRouter({
   list: authProcedure.query(async ({ ctx }) => {
@@ -126,6 +128,7 @@ export const paymentRouter = createTRPCRouter({
   create: authProcedure
     .input(paymentSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertPaymentAllowed(ctx.db, input.rental_id, input.for_month);
       const forMonthDate = `${input.for_month}-01`;
 
       const data = await ctx.db
@@ -146,6 +149,23 @@ export const paymentRouter = createTRPCRouter({
     .input(paymentSchema)
     .mutation(async ({ ctx, input }) => {
       if (!input.id) throw new Error("ID is required");
+
+      const [existing] = await ctx.db
+        .select({ rental_id: payments.rental_id })
+        .from(payments)
+        .where(eq(payments.id, input.id))
+        .limit(1);
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Pembayaran tidak ditemukan." });
+      }
+      if (existing.rental_id !== input.rental_id) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Pembayaran tidak bisa dipindahkan ke sewa lain. Hapus lalu catat ulang.",
+        });
+      }
+
+      await assertPaymentAllowed(ctx.db, input.rental_id, input.for_month);
       const forMonthDate = `${input.for_month}-01`;
 
       const data = await ctx.db

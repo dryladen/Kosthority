@@ -4,6 +4,13 @@ import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments, houses } from "@/db/schema";
 import { Room } from "@/utils/types";
 import { roomSchema } from "@/utils/schemas/room";
+import { TRPCError } from "@trpc/server";
+import {
+  assertDeletable,
+  countActiveRentalsForHouse,
+  countRentalsForHouse,
+  syncRoomStatusFor,
+} from "@/server/rules";
 
 export const roomRouter = createTRPCRouter({
   list: authProcedure.query(async ({ ctx }) => {
@@ -80,6 +87,8 @@ export const roomRouter = createTRPCRouter({
           apartment_id: input.apartment_id,
         })
         .returning();
+      // A new room has no rentals yet, so it can only be available or maintenance.
+      if (data[0]) await syncRoomStatusFor(ctx.db, data[0].id);
       return data;
     }),
 
@@ -87,6 +96,18 @@ export const roomRouter = createTRPCRouter({
     .input(roomSchema)
     .mutation(async ({ ctx, input }) => {
       if (!input.id) throw new Error("ID is required");
+
+      if (
+        input.status === "maintenance" &&
+        (await countActiveRentalsForHouse(ctx.db, input.id)) > 0
+      ) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message:
+            "Kamar masih punya sewa aktif. Akhiri sewanya dulu sebelum menandai perawatan.",
+        });
+      }
+
       const data = await ctx.db
         .update(houses)
         .set({
@@ -97,12 +118,24 @@ export const roomRouter = createTRPCRouter({
         })
         .where(eq(houses.id, input.id))
         .returning();
+      // Occupied/available is derived from rentals (ADR 0005).
+      await syncRoomStatusFor(ctx.db, input.id);
       return data;
     }),
 
   delete: authProcedure
     .input(z.string().min(1, "ID is required"))
     .mutation(async ({ ctx, input }) => {
+      await assertDeletable(
+        [
+          {
+            label: "riwayat sewa",
+            run: () => countRentalsForHouse(ctx.db, input),
+          },
+        ],
+        "Kamar"
+      );
+
       const data = await ctx.db
         .delete(houses)
         .where(eq(houses.id, input))

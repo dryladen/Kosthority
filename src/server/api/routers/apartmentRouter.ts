@@ -4,6 +4,11 @@ import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments } from "@/db/schema";
 import { Apartment } from "@/utils/types";
 import { apartmentSchema } from "@/utils/schemas/apartment";
+import {
+  assertDeletable,
+  countApartmentExpenses,
+  countHouses,
+} from "@/server/rules";
 
 export const apartmentRouter = createTRPCRouter({
   list: authProcedure.query(async ({ ctx }) => {
@@ -85,6 +90,17 @@ export const apartmentRouter = createTRPCRouter({
   delete: authProcedure
     .input(z.string().min(1, "ID is required"))
     .mutation(async ({ ctx, input }) => {
+      await assertDeletable(
+        [
+          { label: "kamar", run: () => countHouses(ctx.db, input) },
+          {
+            label: "catatan pengeluaran",
+            run: () => countApartmentExpenses(ctx.db, input),
+          },
+        ],
+        "Bangunan"
+      );
+
       const data = await ctx.db
         .delete(apartments)
         .where(eq(apartments.id, input))
