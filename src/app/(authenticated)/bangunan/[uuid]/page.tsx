@@ -4,6 +4,7 @@ import { api } from '@/trpc/server';
 import { Apartment } from '@/utils/types';
 import { Skeleton } from "@/components/ui/skeleton";
 import { notFound } from 'next/navigation';
+import { resolveMapEmbed } from '@/server/resolve-maps';
 
 type Props = { params: Promise<{ uuid: string }> };
 
@@ -41,7 +42,8 @@ async function ApartmentDetails({ uuid }: { uuid: string }) {
             notFound();
         }
 
-        return <PageDetails data={apartment} />;
+        const mapSrc = await resolveMapEmbed(apartment.gmaps, apartment.address);
+        return <PageDetails data={apartment} mapSrc={mapSrc} />;
     } catch (error) {
         notFound();
     }

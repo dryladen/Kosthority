@@ -17,10 +17,12 @@ import { formatNumberId } from "@/lib/money";
 
 type Props = {
   data: Apartment;
+  /** Embeddable map address, resolved on the server from the stored Google Maps link. */
+  mapSrc?: string | null;
 };
 
 // Deleting a building is only offered here, on its own page, never from the list.
-const PageDetails = ({ data }: Props) => {
+const PageDetails = ({ data, mapSrc }: Props) => {
   const [isUpdate, setIsUpdate] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const router = useRouter();
@@ -122,6 +124,28 @@ const PageDetails = ({ data }: Props) => {
         <LedgerLine label="Nomor Listrik" value={copyable("Nomor Listrik", data.electric_number)} plain />
         <LedgerLine label="Nomor Air" value={copyable("Nomor Air", data.water_number)} plain />
       </section>
+
+      {mapSrc && (
+        <section>
+          <RuleLabel>Lokasi</RuleLabel>
+          <div className="overflow-hidden rounded-2xl bg-secondary">
+            <iframe
+              title={`Peta lokasi ${data.name}`}
+              src={mapSrc}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="block h-64 w-full border-0 md:h-80"
+            />
+          </div>
+          {data.gmaps && (
+            <Button asChild variant="outline" size="sm" className="mt-3">
+              <a href={data.gmaps} target="_blank" rel="noreferrer">
+                Buka di Google Maps
+              </a>
+            </Button>
+          )}
+        </section>
+      )}
 
       <section>
         <RuleLabel>Kamar · {roomsLoading ? "…" : (rooms?.length ?? 0)}</RuleLabel>
