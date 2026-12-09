@@ -3,7 +3,8 @@ import { api, HydrateClient } from "@/trpc/server";
 import { PageHeader } from "@/components/page-header";
 import { RuleLabel, TotalRow } from "@/components/ledger";
 import { StatusMark } from "@/components/status-mark";
-import { formatDateId, todayJakarta } from "@/lib/dates";
+import { dueDateFor, oldestDueDate } from "@/lib/arrears";
+import { currentMonthJakarta, formatDateId, formatDayMonthId, todayJakarta } from "@/lib/dates";
 import { formatNumberId } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export default async function TagihanPage({
             href={item.href}
             aria-current={filter === item.key ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-[3px] border-transparent pb-2.5 pt-3.5 text-sm font-medium text-muted-foreground",
+              "type-caption -mb-px border-b-[3px] border-transparent pb-2.5 pt-3.5 font-medium text-muted-foreground",
               filter === item.key && "border-primary font-bold text-primary"
             )}
           >
@@ -79,7 +80,7 @@ export default async function TagihanPage({
       </RuleLabel>
 
       {shown.length === 0 ? (
-        <p className="py-10 text-center text-muted-foreground">
+        <p className="type-body py-10 text-center text-muted-foreground">
           {filter === "menunggak"
             ? "Tidak ada tagihan yang menunggak."
             : "Belum ada sewa yang tercatat."}
@@ -89,6 +90,10 @@ export default async function TagihanPage({
           {shown.map((r) => {
             const isBehind = r.status === "behind";
             const partial = isBehind && r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0;
+            // Behind: the date "Telat N hari" counts from. Settled: this month's due date.
+            const due = isBehind
+              ? oldestDueDate(r.oldestUnpaidMonth, r.rental.move_in)
+              : dueDateFor(currentMonthJakarta(), r.rental.move_in);
             return (
               <li key={r.rental.id}>
                 <Link
@@ -96,18 +101,18 @@ export default async function TagihanPage({
                   className="block border-b border-border pb-2.5 pt-3 hover:bg-accent/40"
                 >
                   <div className="flex items-baseline gap-2">
-                    <span className="min-w-0 max-w-[62%] truncate text-base font-semibold">
+                    <span className="type-body min-w-0 max-w-[62%] truncate font-semibold">
                       {r.rental.tenants.name || "Tanpa nama"}
                     </span>
                     <span className="leader" aria-hidden="true" />
-                    <span className="num text-base font-semibold">
+                    <span className="type-amount">
                       {formatNumberId(isBehind ? r.outstanding : r.monthlyPrice)}
                     </span>
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-3">
-                    <span className="min-w-0 text-sm text-muted-foreground">
-                      {r.rental.houses.name} · {r.rental.houses.apartments.name} · tempo tgl{" "}
-                      {Number(r.rental.move_in.slice(8, 10))}
+                    <span className="type-caption min-w-0 text-muted-foreground">
+                      {r.rental.houses.name} · {r.rental.houses.apartments.name}
+                      {due ? ` · Tempo ${formatDayMonthId(due)}` : ""}
                     </span>
                     {isBehind ? (
                       <StatusMark tone={partial ? "partial" : "overdue"}>

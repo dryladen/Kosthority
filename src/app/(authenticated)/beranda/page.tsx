@@ -4,7 +4,8 @@ import { PageHeader } from "@/components/page-header";
 import { LedgerLine, RuleLabel, TotalRow } from "@/components/ledger";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
-import { currentMonthJakarta, monthLabel } from "@/lib/dates";
+import { oldestDueDate } from "@/lib/arrears";
+import { currentMonthJakarta, formatDayMonthId, monthLabel } from "@/lib/dates";
 import { formatNumberId, formatRupiah, toRupiahNumber } from "@/lib/money";
 
 export const metadata = { title: "Beranda" };
@@ -68,10 +69,8 @@ export default async function BerandaPage() {
         <PageHeader title="Beranda" kicker={todayLabel()} />
         <section className="pt-5">
           <p className="kicker">Mulai dari sini</p>
-          <h2 className="mt-2 text-2xl font-bold leading-[1.1] tracking-tight">
-            Buku kas Anda masih kosong.
-          </h2>
-          <p className="mt-2.5 text-base text-muted-foreground">
+          <h2 className="type-title mt-2">Buku kas Anda masih kosong.</h2>
+          <p className="type-body mt-2.5 text-muted-foreground">
             Isi lima langkah ini sekali. Sesudahnya tagihan dan kas terhitung otomatis.
           </p>
         </section>
@@ -83,10 +82,10 @@ export default async function BerandaPage() {
                 href={step.href}
                 className="flex min-h-14 items-baseline gap-3 border-b border-border py-3.5 hover:bg-accent/40"
               >
-                <span className="num w-4 text-muted-foreground">{index + 1}</span>
-                <span className="text-base font-semibold">{step.label}</span>
+                <span className="type-amount w-4 text-muted-foreground">{index + 1}</span>
+                <span className="type-body font-semibold">{step.label}</span>
                 <span className="leader" aria-hidden="true" />
-                <span className="text-sm font-semibold text-primary">Buka ›</span>
+                <span className="type-caption font-semibold text-primary">Buka ›</span>
               </Link>
             </li>
           ))}
@@ -97,45 +96,44 @@ export default async function BerandaPage() {
 
   return (
     <HydrateClient>
-      <PageHeader
-        title="Beranda"
-        kicker={todayLabel()}
-        actions={
-          <Button asChild variant="outline" className="hidden md:inline-flex">
-            <Link href="/pembayaran?baru=1">Catat pembayaran</Link>
-          </Button>
-        }
-      />
+      <PageHeader title="Beranda" kicker={todayLabel()} />
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-8">
         <div>
           <section className="pt-5">
-            <p className="kicker">Sudah lewat jatuh tempo</p>
+            <p className="type-label">Sudah lewat jatuh tempo</p>
             <p
-              className={`num mt-2 text-[40px] font-bold leading-none tracking-[-0.05em] md:text-5xl ${
+              className={`type-display mt-2 ${
                 totalOutstanding > 0 ? "text-overdue" : "text-paid"
               }`}
             >
-              <span className="mr-1.5 text-lg font-normal tracking-normal text-muted-foreground">
+              <span className="type-body mr-1.5 font-normal tracking-normal text-muted-foreground">
                 Rp
               </span>
               {formatNumberId(totalOutstanding)}
             </p>
-            <p className="mt-2.5 text-base">
+            <p className="type-body mt-2.5">
               {behind.length > 0
                 ? `dari ${behind.length} penyewa, paling lama ${longestLate} hari.`
                 : "Semua tagihan yang sudah jatuh tempo lunas."}
             </p>
-            {behind.length > 0 && (
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="mt-3.5 w-full md:w-auto"
-              >
-                <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+
+            {/* Mobile: the filled action is the tab bar's Catat bayar, so "Tagih" is an outline here. */}
+            <div className="mt-4 flex flex-col gap-3 md:flex-row">
+              {behind.length > 0 && (
+                <>
+                  <Button asChild variant="outline" size="lg" className="w-full md:hidden">
+                    <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+                  </Button>
+                  <Button asChild className="hidden md:inline-flex">
+                    <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+                  </Button>
+                </>
+              )}
+              <Button asChild variant="outline" className="hidden md:inline-flex">
+                <Link href="/pembayaran?baru=1">Catat pembayaran</Link>
               </Button>
-            )}
+            </div>
           </section>
 
           {behind.length > 0 && (
@@ -144,74 +142,97 @@ export default async function BerandaPage() {
 
               {/* Mobile: ledger lines */}
               <ul className="md:hidden">
-                {behind.map((r) => (
-                  <li key={r.rental.id}>
-                    <Link
-                      href={`/laporan/detail/${r.rental.id}`}
-                      className="block border-b border-border pb-2.5 pt-3"
-                    >
-                      <div className="flex items-baseline gap-2">
-                        <span className="min-w-0 max-w-[62%] truncate text-base font-semibold">
-                          {r.rental.tenants.name || "Tanpa nama"}
-                        </span>
-                        <span className="leader" aria-hidden="true" />
-                        <span className="num text-base font-semibold">
-                          {formatNumberId(r.outstanding)}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-3">
-                        <span className="min-w-0 truncate text-sm text-muted-foreground">
-                          {r.rental.houses.name} · {r.rental.houses.apartments.name} · tempo tgl{" "}
-                          {Number(r.rental.move_in.slice(8, 10))}
-                        </span>
-                        <StatusMark
-                          tone={r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0 ? "partial" : "overdue"}
-                        >
-                          Telat {r.lateDays} hari
-                        </StatusMark>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
+                {behind.map((r) => {
+                  const due = oldestDueDate(r.oldestUnpaidMonth, r.rental.move_in);
+                  return (
+                    <li key={r.rental.id}>
+                      <Link
+                        href={`/laporan/detail/${r.rental.id}`}
+                        className="block border-b border-border pb-2.5 pt-3"
+                      >
+                        <div className="flex items-baseline gap-2">
+                          <span className="type-body min-w-0 max-w-[62%] truncate font-semibold">
+                            {r.rental.tenants.name || "Tanpa nama"}
+                          </span>
+                          <span className="leader" aria-hidden="true" />
+                          <span className="type-amount">{formatNumberId(r.outstanding)}</span>
+                        </div>
+                        <div className="mt-1.5 flex items-center justify-between gap-3">
+                          <span className="type-caption min-w-0 truncate text-muted-foreground">
+                            {r.rental.houses.name} · {r.rental.houses.apartments.name}
+                            {due ? ` · Tempo ${formatDayMonthId(due)}` : ""}
+                          </span>
+                          <StatusMark
+                            tone={
+                              r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0
+                                ? "partial"
+                                : "overdue"
+                            }
+                          >
+                            Telat {r.lateDays} hari
+                          </StatusMark>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
 
-              {/* Desktop: ruled table */}
+              {/* Desktop: ruled table, with the action on the row it belongs to */}
               <table className="hidden w-full md:table">
                 <thead>
-                  <tr className="border-b-2 border-rule-strong text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                  <tr className="type-label border-b-2 border-rule-strong text-left">
                     <th className="px-2 pb-2 pt-2.5 font-semibold">Penyewa</th>
-                    <th className="px-2 pb-2 pt-2.5 font-semibold">Kamar</th>
-                    <th className="px-2 pb-2 pt-2.5 font-semibold">Tempo</th>
-                    <th className="px-2 pb-2 pt-2.5 font-semibold">Telat</th>
+                    <th className="px-2 pb-2 pt-2.5 font-semibold">Status</th>
                     <th className="px-2 pb-2 pt-2.5 text-right font-semibold">Jumlah</th>
+                    <th className="px-2 pb-2 pt-2.5" aria-label="Aksi" />
                   </tr>
                 </thead>
                 <tbody>
-                  {behind.map((r) => (
-                    <tr key={r.rental.id} className="h-14 border-b border-border hover:bg-accent/40">
-                      <td className="whitespace-nowrap px-2 font-semibold">
-                        <Link href={`/laporan/detail/${r.rental.id}`} className="hover:underline">
-                          {r.rental.tenants.name || "Tanpa nama"}
-                        </Link>
-                      </td>
-                      <td className="whitespace-nowrap px-2 text-sm text-muted-foreground">
-                        {r.rental.houses.name} · {r.rental.houses.apartments.name}
-                      </td>
-                      <td className="whitespace-nowrap px-2 text-sm text-muted-foreground">
-                        tgl {Number(r.rental.move_in.slice(8, 10))}
-                      </td>
-                      <td className="px-2">
-                        <StatusMark
-                          tone={r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0 ? "partial" : "overdue"}
-                        >
-                          {r.lateDays} hari
-                        </StatusMark>
-                      </td>
-                      <td className="num px-2 text-right font-semibold">
-                        {formatNumberId(r.outstanding)}
-                      </td>
-                    </tr>
-                  ))}
+                  {behind.map((r) => {
+                    const due = oldestDueDate(r.oldestUnpaidMonth, r.rental.move_in);
+                    return (
+                      <tr key={r.rental.id} className="h-16 border-b border-border hover:bg-accent/40">
+                        <td className="whitespace-nowrap px-2">
+                          <Link
+                            href={`/laporan/detail/${r.rental.id}`}
+                            className="type-body font-semibold hover:underline"
+                          >
+                            {r.rental.tenants.name || "Tanpa nama"}
+                          </Link>
+                          <div className="type-caption text-muted-foreground">
+                            {r.rental.houses.name} · {r.rental.houses.apartments.name}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-2">
+                          <StatusMark
+                            tone={
+                              r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0
+                                ? "partial"
+                                : "overdue"
+                            }
+                          >
+                            {r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0
+                              ? `Kurang, telat ${r.lateDays} hari`
+                              : `Telat ${r.lateDays} hari`}
+                          </StatusMark>
+                          {due && (
+                            <div className="type-caption mt-0.5 text-muted-foreground">
+                              Tempo {formatDayMonthId(due)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="type-amount px-2 text-right">
+                          {formatNumberId(r.outstanding)}
+                        </td>
+                        <td className="px-2 text-right">
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={`/pembayaran?rental=${r.rental.id}`}>Catat bayar</Link>
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               <TotalRow
@@ -242,7 +263,7 @@ export default async function BerandaPage() {
               amount={formatRupiah(net)}
               tone={net >= 0 ? "paid" : "overdue"}
             />
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="type-fine mt-2 text-muted-foreground">
               Pemasukan dihitung untuk bulan sewa {monthLabel(month)}.
             </p>
           </section>

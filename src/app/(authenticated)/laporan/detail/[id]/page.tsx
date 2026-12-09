@@ -66,7 +66,7 @@ export default async function DetailTagihanPage({ params }: Props) {
           )}
         </div>
         {arrears.lateDays > 0 && oldestDue && (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 type-caption text-muted-foreground">
             Telat {arrears.lateDays} hari sejak jatuh tempo {formatDateId(oldestDue)}.
           </p>
         )}
@@ -76,7 +76,7 @@ export default async function DetailTagihanPage({ params }: Props) {
         <section>
           <RuleLabel>Per bulan</RuleLabel>
           {arrears.months.length === 0 ? (
-            <p className="py-6 text-sm text-muted-foreground">
+            <p className="py-6 type-caption text-muted-foreground">
               Sewa belum dimulai, belum ada tagihan.
             </p>
           ) : (
@@ -84,12 +84,12 @@ export default async function DetailTagihanPage({ params }: Props) {
               {arrears.months.map((m) => (
                 <li key={m.month} className="border-b border-border pb-2.5 pt-3">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-base font-semibold">{monthLabel(m.month)}</span>
+                    <span className="type-body font-semibold">{monthLabel(m.month)}</span>
                     <span className="leader" aria-hidden="true" />
-                    <span className="num text-base font-semibold">{formatNumberId(m.due)}</span>
+                    <span className="type-amount">{formatNumberId(m.due)}</span>
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-3">
-                    <span className="text-sm text-muted-foreground">
+                    <span className="type-caption text-muted-foreground">
                       Tempo {formatDateId(m.dueDate)}
                     </span>
                     {m.status === "lunas" ? (
@@ -116,20 +116,20 @@ export default async function DetailTagihanPage({ params }: Props) {
           <section>
             <RuleLabel>Pembayaran tercatat</RuleLabel>
             {payments.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">Belum ada pembayaran.</p>
+              <p className="py-6 type-caption text-muted-foreground">Belum ada pembayaran.</p>
             ) : (
               payments.map((p) => (
                 <div key={p.id} className="border-b border-border pb-2.5 pt-3">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-base font-semibold">
+                    <span className="type-body font-semibold">
                       {monthLabel(p.for_month.slice(0, 7))}
                     </span>
                     <span className="leader" aria-hidden="true" />
-                    <span className="num text-base font-semibold">
+                    <span className="type-amount">
                       {formatNumberId(toRupiahNumber(p.amount))}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-muted-foreground">
+                  <p className="mt-1.5 type-caption text-muted-foreground">
                     Dicatat {formatDateId(todayJakarta(new Date(p.created_at)))}
                     {p.note ? ` · ${p.note}` : ""}
                   </p>
