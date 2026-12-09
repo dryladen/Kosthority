@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Bell, BellOff, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 // Daily bill reminder switch (docs/adr/0015). Web Push needs a service worker, a permission asked from a tap,
 // and on iPhone the app installed to the Home Screen first.
@@ -32,7 +34,14 @@ const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-export function PushToggle({ className }: { className?: string }) {
+export function PushToggle({
+  className,
+  variant = "full",
+}: {
+  className?: string;
+  /** `icon` is a single bell button for toolbars; the explanation moves into its tooltip and a toast. */
+  variant?: "full" | "icon";
+}) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
@@ -135,6 +144,33 @@ export function PushToggle({ className }: { className?: string }) {
     off: "Setiap pagi pukul 08.00, hanya bila ada tagihan jatuh tempo atau menunggak.",
     on: "Aktif di perangkat ini. Dikirim setiap pagi pukul 08.00 bila ada yang perlu ditagih.",
   };
+
+  if (variant === "icon") {
+    const Icon = state === "on" ? BellRing : state === "denied" ? BellOff : Bell;
+    const title =
+      state === "on"
+        ? "Pengingat tagihan aktif. Ketuk untuk mematikan."
+        : state === "off"
+          ? "Aktifkan pengingat tagihan harian (08.00)"
+          : hint[state];
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={busy}
+        aria-label={state === "on" ? "Matikan pengingat tagihan" : "Pengingat tagihan"}
+        title={title}
+        className={cn("h-9 w-9 p-0", state === "on" ? "text-primary" : "text-muted-foreground", className)}
+        onClick={() => {
+          if (state === "on") void disable();
+          else if (state === "off") void enable();
+          else toast(hint[state]);
+        }}
+      >
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+      </Button>
+    );
+  }
 
   return (
     <div className={className}>

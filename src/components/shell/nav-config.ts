@@ -50,26 +50,6 @@ export const TABS: NavTab[] = [
 /** The raised centre action of the tab bar: the thing the owner does most. */
 export const PRIMARY_ACTION = { label: "Catat bayar", href: "/pembayaran?baru=1" };
 
-// Everything that does not fit the tab bar, opened from the header menu button.
-export const MORE_GROUPS: NavGroup[] = [
-  { label: "Kamar", items: [{ label: "Penghuni", href: "/penghuni" }] },
-  {
-    label: "Data induk",
-    items: [
-      { label: "Bangunan", href: "/bangunan" },
-      { label: "Penyewa", href: "/penyewa" },
-    ],
-  },
-  {
-    label: "Catatan uang",
-    items: [
-      { label: "Riwayat pembayaran", href: "/pembayaran" },
-      { label: "Pengeluaran", href: "/pengeluaran" },
-    ],
-  },
-  { label: "Lain-lain", items: [{ label: "Catatan", href: "/catatan" }] },
-];
-
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
