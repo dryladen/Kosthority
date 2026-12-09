@@ -112,8 +112,56 @@
 
 /* Ledger vocabulary (docs/design/DESIGN.md section 2). */
 @layer components {
+  /*
+   * Type roles (docs/design/DESIGN.md section 5). New screens pick a role by meaning and never write a raw
+   * font size, so a feature built without a design still matches the rest of the app. Color is not part of a
+   * role (except label): add text-muted-foreground, text-overdue and so on at the call site.
+   * Sans roles use Geist, amount roles use Geist Mono with tabular figures.
+   */
+
+  /* Hero number, one per screen (the overdue total). */
+  .type-display {
+    @apply font-mono text-[40px] font-bold leading-none tracking-[-0.05em] tabular-nums md:text-5xl;
+  }
+  /* Statement headline on auth screens and empty states: 32px at every width. */
+  .type-headline {
+    @apply text-[32px] font-bold leading-[1.1] tracking-tight;
+  }
+  /* Page title (h1). */
+  .type-title {
+    @apply text-2xl font-bold leading-[1.1] tracking-tight md:text-[32px];
+  }
+  /* Section and sheet heading (h2, h3). */
+  .type-heading {
+    @apply text-lg font-bold leading-snug tracking-tight;
+  }
+  /* Default reading text and form values. */
+  .type-body {
+    @apply text-base leading-normal;
+  }
+  /* Secondary lines: context under a name, helper text. */
+  .type-caption {
+    @apply text-sm leading-snug;
+  }
+  /* Smallest readable text: status text, footnotes. Never below 12px. */
+  .type-fine {
+    @apply text-xs leading-snug;
+  }
+  /* Printed-form column and field labels (JUMLAH, KAMAR). */
+  .type-label,
   .kicker {
     @apply text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
+  }
+  /* Same label, inked, for totals. */
+  .type-label-strong {
+    @apply text-[11px] font-bold uppercase tracking-[0.1em];
+  }
+  /* Rupiah amounts, room numbers, nota numbers. */
+  .type-amount {
+    @apply font-mono text-base font-semibold tabular-nums;
+  }
+  .type-amount-lg {
+    @apply font-mono text-lg font-bold tabular-nums;
   }
 
   .rule-label {

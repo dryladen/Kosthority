@@ -26,7 +26,7 @@ export function PageHeader({ title, kicker, tabs, actions }: PageHeaderProps) {
       <header className="-mx-4 flex items-end justify-between gap-3 border-b-2 border-rule-strong px-4 pb-2.5 pt-3.5 md:mx-0 md:px-0 md:pb-3 md:pt-8">
         <div className="min-w-0">
           <div className="kicker truncate">{kicker ?? groupLabelFor(pathname)}</div>
-          <h1 className="mt-1 truncate text-2xl font-bold leading-[1.1] tracking-tight md:text-[32px]">
+          <h1 className="type-title mt-1 truncate">
             {title}
           </h1>
         </div>

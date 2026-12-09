@@ -201,7 +201,7 @@ export function DataTable<TData extends RowData, TValue>({
             return (
               <li key={row.id} className="border-b border-border py-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 text-base font-semibold">
+                  <div className="type-body min-w-0 font-semibold">
                     {head &&
                       flexRender(head.column.columnDef.cell, head.getContext())}
                   </div>
@@ -222,7 +222,7 @@ export function DataTable<TData extends RowData, TValue>({
                     return (
                       <div
                         key={cell.id}
-                        className="flex items-baseline gap-2 text-sm"
+                        className="type-caption flex items-baseline gap-2"
                       >
                         <dt className="shrink-0 text-muted-foreground">{label}</dt>
                         <span className="leader" aria-hidden="true" />
@@ -240,14 +240,14 @@ export function DataTable<TData extends RowData, TValue>({
             );
           })
         ) : (
-          <li className="py-10 text-center text-muted-foreground">
+          <li className="type-body py-10 text-center text-muted-foreground">
             Belum ada data.
           </li>
         )}
       </ul>
 
       <div className="flex items-center justify-end gap-2 py-4">
-        <div className="mr-auto text-xs text-muted-foreground md:mr-0">
+        <div className="type-fine mr-auto text-muted-foreground md:mr-0">
           <span className="num font-semibold">{rows.length}</span> dari{" "}
           <span className="num font-semibold">{table.getRowCount()}</span> data
         </div>

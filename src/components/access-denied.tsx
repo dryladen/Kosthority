@@ -9,9 +9,7 @@ export function AccessDenied({ email }: { email: string }) {
       <Logo size={36} />
       <div className="mt-14 border-t-4 border-double border-rule-strong pt-5">
         <p className="kicker">Akses ditolak</p>
-        <h1 className="mt-2 text-[32px] font-bold leading-[1.1] tracking-tight">
-          Akun ini tidak punya akses.
-        </h1>
+        <h1 className="type-headline mt-2">Akun ini tidak punya akses.</h1>
         <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
           Kosthority hanya bisa dipakai oleh pemilik. Anda masuk sebagai{" "}
           <span className="font-semibold text-foreground">{email}</span>. Keluar,
