@@ -1,5 +1,5 @@
-import { LedgerSkeleton } from "@/components/ledger";
+import { HeroListSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return <LedgerSkeleton />;
+  return <HeroListSkeleton />;
 }

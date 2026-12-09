@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "@/trpc/react";
 import { PageHeader } from "@/components/page-header";
 import { LedgerLine, RuleLabel, TotalRow } from "@/components/ledger";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ReportSectionsSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { expenseCategoryLabels } from "@/utils/schemas/expense";
 import { addMonths, currentMonthJakarta, monthLabel } from "@/lib/dates";
@@ -52,7 +52,7 @@ export default function KeuanganPage() {
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
         </button>
-        <h2 className="text-base font-bold">{monthLabel(ym)}</h2>
+        <h2 className="type-body font-bold">{monthLabel(ym)}</h2>
         <button
           type="button"
           aria-label="Bulan berikutnya"
@@ -65,7 +65,7 @@ export default function KeuanganPage() {
       </div>
 
       <div className="pt-3">
-        <label htmlFor="apartment" className="kicker">
+        <label htmlFor="apartment" className="type-label">
           Bangunan
         </label>
         <select
@@ -84,12 +84,7 @@ export default function KeuanganPage() {
       </div>
 
       {isLoading || !report ? (
-        <div className="space-y-3 pt-6" aria-busy="true" aria-label="Memuat">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
+        <ReportSectionsSkeleton />
       ) : (
         <div className="md:grid md:grid-cols-2 md:gap-x-10">
           <section>
@@ -115,7 +110,7 @@ export default function KeuanganPage() {
           <section>
             <RuleLabel>Pengeluaran</RuleLabel>
             {expenseLines.length === 0 ? (
-              <p className="py-3 text-sm text-muted-foreground">
+              <p className="type-caption py-3 text-muted-foreground">
                 Belum ada pengeluaran bulan ini.
               </p>
             ) : (
@@ -144,7 +139,7 @@ export default function KeuanganPage() {
               amount={formatRupiah(report.netIncome)}
               tone={report.netIncome >= 0 ? "paid" : "overdue"}
             />
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="type-fine mt-2 text-muted-foreground">
               Pemasukan dihitung untuk bulan sewa yang dipilih. Pengeluaran menurut tanggal pengeluaran.
             </p>
           </section>

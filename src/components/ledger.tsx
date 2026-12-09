@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
 
 // React versions of the Doop components SectionLabel, LedgerLine, TotalRow and Stamp.
 
@@ -33,9 +32,9 @@ export function LedgerLine({
         className
       )}
     >
-      <span className="text-base">{label}</span>
+      <span className="type-body">{label}</span>
       <span className="leader" aria-hidden="true" />
-      <span className={cn("text-base font-semibold", !plain && "num")}>{value}</span>
+      <span className={cn(plain ? "type-body font-semibold" : "type-amount")}>{value}</span>
     </div>
   );
 }
@@ -59,12 +58,10 @@ export function TotalRow({
         className
       )}
     >
-      <span className="text-[11px] font-bold uppercase tracking-[0.1em]">
-        {label}
-      </span>
+      <span className="type-label-strong">{label}</span>
       <span
         className={cn(
-          "num text-lg font-bold",
+          "type-amount-lg",
           tone === "overdue" && "text-overdue",
           tone === "paid" && "text-paid"
         )}
@@ -92,29 +89,5 @@ export function Stamp({
     >
       {children}
     </span>
-  );
-}
-
-/** Loading placeholder shaped like a ledger page. */
-export function LedgerSkeleton({ rows = 5 }: { rows?: number }) {
-  return (
-    <div aria-busy="true" aria-label="Memuat">
-      <div className="-mx-4 border-b-2 border-rule-strong px-4 pb-3 pt-4 md:mx-0 md:px-0 md:pt-8">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="mt-2 h-7 w-40" />
-      </div>
-      <div className="space-y-1 pt-6">
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-10 w-64" />
-      </div>
-      <div className="mt-6 space-y-3">
-        {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="space-y-2 border-b border-border pb-3">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-3 w-2/3" />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
