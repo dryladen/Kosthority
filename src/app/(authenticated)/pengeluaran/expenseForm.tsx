@@ -250,7 +250,7 @@ const ExpenseForm = ({
                           <Button
                               type="submit"
                               className="w-full"
-                              disabled={loading}
+                              disabled={loading || (modeUpdate && !form.formState.isDirty)}
                           >
                               {loading && <LoaderCircle size={24} className="animate-spin" />}
                               Simpan

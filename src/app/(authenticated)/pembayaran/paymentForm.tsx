@@ -1,13 +1,27 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AddButton } from "@/components/add-button";
-import { LoaderCircle } from "lucide-react";
+import { Info, LoaderCircle } from "lucide-react";
 import { FormActions } from "@/components/form-actions";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
+import SelectBox from "@/components/form-controller/selectionBox";
 
 import { useState, useEffect } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -48,24 +62,29 @@ const PaymentForm = ({
   const [loading, setLoading] = useState(false);
 
   // Fetch rentals for selection
-  const { data: rentals, isLoading: rentalsLoading } = api.rental.list.useQuery();
+  const { data: rentals, isLoading: rentalsLoading } =
+    api.rental.list.useQuery();
 
   const form = useForm<z.infer<typeof paymentSchema>>({
     resolver: zodResolver(paymentSchema),
-    defaultValues: !modeUpdate ? {
-      rental_id: preSelectedRentalId ? parseInt(preSelectedRentalId) : undefined,
-      amount: "",
-      kind: "rent" as const,
-      note: "",
-      for_month: currentMonthJakarta(), // Current month (YYYY-MM, Asia/Jakarta)
-    } : {
-      id: data?.id || undefined,
-      rental_id: data?.rental_id || undefined,
-      amount: data?.amount || "", 
-      kind: data?.kind ?? ("rent" as const),
-      note: data?.note || "",
-      for_month: data?.for_month ? data.for_month.slice(0, 7) : "", // Convert from date to month
-    },
+    defaultValues: !modeUpdate
+      ? {
+          rental_id: preSelectedRentalId
+            ? parseInt(preSelectedRentalId)
+            : undefined,
+          amount: "",
+          kind: "rent" as const,
+          note: "",
+          for_month: currentMonthJakarta(), // Current month (YYYY-MM, Asia/Jakarta)
+        }
+      : {
+          id: data?.id || undefined,
+          rental_id: data?.rental_id || undefined,
+          amount: data?.amount || "",
+          kind: data?.kind ?? ("rent" as const),
+          note: data?.note || "",
+          for_month: data?.for_month ? data.for_month.slice(0, 7) : "", // Convert from date to month
+        },
   });
 
   // Auto-open dialog if rental is pre-selected
@@ -78,8 +97,15 @@ const PaymentForm = ({
   // Pre-fill the amount from the chosen rental, but never over something the owner already typed: the rentals query
   // refetches on window focus and after every change, and that used to reset a partial payment to the full price.
   useEffect(() => {
-    if (preSelectedRentalId && rentals && !modeUpdate && !form.getFieldState("amount").isDirty) {
-      const rental = rentals.find(r => r.id === parseInt(preSelectedRentalId));
+    if (
+      preSelectedRentalId &&
+      rentals &&
+      !modeUpdate &&
+      !form.getFieldState("amount").isDirty
+    ) {
+      const rental = rentals.find(
+        (r) => r.id === parseInt(preSelectedRentalId),
+      );
       if (rental) {
         form.setValue("amount", rental.monthly_price);
       }
@@ -88,32 +114,40 @@ const PaymentForm = ({
 
   // Watch rental_id to auto-fill amount based on monthly price
   const selectedRentalId = form.watch("rental_id");
-  const selectedRental = rentals?.find(rental => rental.id === selectedRentalId);
-  
+  const selectedRental = rentals?.find(
+    (rental) => rental.id === selectedRentalId,
+  );
+
   // Watch for_month to check existing payments
   const selectedMonth = form.watch("for_month");
-  
+
   // Fetch existing payments for selected rental and month
   const { data: existingPayments } = api.payment.getByRentalId.useQuery(
     selectedRentalId?.toString() || "",
-    { enabled: !!selectedRentalId }
+    { enabled: !!selectedRentalId },
   );
-  
+
   // Check if there are existing payments for the selected month
-  const existingPaymentsForMonth = existingPayments?.filter(payment => 
-    payment.kind !== "fee" && payment.for_month.startsWith(selectedMonth || "")
-  ) || [];
+  const existingPaymentsForMonth =
+    existingPayments?.filter(
+      (payment) =>
+        payment.kind !== "fee" &&
+        payment.for_month.startsWith(selectedMonth || ""),
+    ) || [];
   const kind = form.watch("kind") ?? "rent";
-  
-  const totalExistingAmount = existingPaymentsForMonth.reduce((sum, payment) => 
-    sum + parseFloat(payment.amount), 0
+
+  const totalExistingAmount = existingPaymentsForMonth.reduce(
+    (sum, payment) => sum + parseFloat(payment.amount),
+    0,
   );
-  
-  const monthlyPrice = selectedRental ? parseFloat(selectedRental.monthly_price) : 0;
+
+  const monthlyPrice = selectedRental
+    ? parseFloat(selectedRental.monthly_price)
+    : 0;
 
   // Auto-fill amount when rental is selected (only for new payments)
   const handleRentalChange = (rentalId: number) => {
-    const rental = rentals?.find(r => r.id === rentalId);
+    const rental = rentals?.find((r) => r.id === rentalId);
     if (rental && !modeUpdate) {
       form.setValue("amount", rental.monthly_price);
     }
@@ -148,9 +182,11 @@ const PaymentForm = ({
     },
   });
 
-  const onSubmit: SubmitHandler<z.infer<typeof paymentSchema>> = async (formData) => {
+  const onSubmit: SubmitHandler<z.infer<typeof paymentSchema>> = async (
+    formData,
+  ) => {
     setLoading(true);
-    
+
     try {
       if (modeUpdate) {
         await updatePayment.mutateAsync({
@@ -170,8 +206,7 @@ const PaymentForm = ({
           for_month: formData.for_month, // Send as YYYY-MM, server will convert to YYYY-MM-DD
         });
       }
-    } catch (error) {
-    }
+    } catch (error) {}
   };
 
   const handleButtonClick = () => {
@@ -187,64 +222,56 @@ const PaymentForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-            <FormField
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            noValidate
+            className="space-y-4"
+          >
+            <SelectBox
               control={form.control}
               name="rental_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kontrak Sewa</FormLabel>
-                  <Select
-                    value={field.value ? String(field.value) : ""}
-                    onValueChange={(value) => {
-                      const rentalId = Number(value);
-                      field.onChange(rentalId);
-                      handleRentalChange(rentalId);
-                    }}
-                    disabled={rentalsLoading || modeUpdate}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={rentalsLoading ? "Memuat..." : "Pilih kontrak sewa"} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {rentals?.map((rental) => (
-                        <SelectItem key={rental.id} value={String(rental.id)}>
-                          {rental.tenants?.name} - {rental.houses?.apartments?.name} {rental.houses?.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Kontrak sewa"
+              placeholder={rentalsLoading ? "Memuat..." : "Pilih kontrak sewa"}
+              disabled={rentalsLoading || modeUpdate}
+              onValueChange={(id) => handleRentalChange(Number(id))}
+              options={(rentals ?? []).map((rental) => ({
+                id: rental.id,
+                name: rental.tenants?.name || "Tanpa nama",
+                description: `${rental.houses?.apartments?.name} · ${rental.houses?.name} · ${formatRupiah(rental.monthly_price)} per bulan`,
+              }))}
             />
-            
+
             {selectedRental && (
-              <div className="rounded-md border border-border bg-secondary p-3">
+              <div className="rounded-xl border border-border bg-card p-3">
                 <p className="type-label">Penyewa</p>
-                <p className="type-body font-semibold">{selectedRental.tenants?.name}</p>
+                <p className="type-body font-semibold">
+                  {selectedRental.tenants?.name}
+                </p>
                 <p className="type-caption text-muted-foreground">
-                  {selectedRental.houses?.apartments?.name} · {selectedRental.houses?.name} ·{" "}
+                  {selectedRental.houses?.apartments?.name} ·{" "}
+                  {selectedRental.houses?.name} ·{" "}
                   {formatRupiah(selectedRental.monthly_price)} per bulan
                 </p>
               </div>
             )}
 
             {selectedRentalId && (
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Jenis pembayaran">
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label="Jenis pembayaran"
+              >
                 <Button
                   type="button"
                   variant={kind === "rent" ? "default" : "outline"}
-                  onClick={() => form.setValue("kind", "rent")}
+                  onClick={() => form.setValue("kind", "rent", { shouldDirty: true })}
                 >
                   Sewa
                 </Button>
                 <Button
                   type="button"
                   variant={kind === "fee" ? "default" : "outline"}
-                  onClick={() => form.setValue("kind", "fee")}
+                  onClick={() => form.setValue("kind", "fee", { shouldDirty: true })}
                 >
                   Denda
                 </Button>
@@ -252,34 +279,44 @@ const PaymentForm = ({
             )}
 
             {!selectedRentalId && (
-              <p className="type-caption rounded-md border border-border bg-secondary p-3 text-muted-foreground">
+              <p className="type-caption flex items-start gap-2 rounded-xl bg-accent px-3 py-2.5 text-primary">
+                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 Pilih kontrak sewa dulu untuk melanjutkan.
               </p>
             )}
 
             {/* Payments already recorded for this month: the new amount is added on top. */}
-            {!modeUpdate && kind === "rent" && existingPaymentsForMonth.length > 0 && selectedMonth && (
-              <div className="rounded-md border border-maint/40 bg-maint/10 p-3">
-                <p className="type-label !text-maint">Sudah ada pembayaran bulan ini</p>
-                <ul className="type-caption mt-1 space-y-0.5">
-                  {existingPaymentsForMonth.map((payment, index) => (
-                    <li key={index} className="flex items-baseline gap-2">
-                      <span className="text-muted-foreground">{payment.note || "Pembayaran"}</span>
-                      <span className="leader" aria-hidden="true" />
-                      <span className="type-amount !text-sm">{formatNumberId(payment.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="type-caption mt-1.5 font-semibold">
-                  {totalExistingAmount >= monthlyPrice
-                    ? `Sudah lunas, lebih ${formatRupiah(totalExistingAmount - monthlyPrice)}.`
-                    : `Kurang ${formatRupiah(monthlyPrice - totalExistingAmount)} lagi.`}
-                </p>
-                <p className="type-fine text-muted-foreground">
-                  Pembayaran baru ditambahkan ke total bulan ini.
-                </p>
-              </div>
-            )}
+            {!modeUpdate &&
+              kind === "rent" &&
+              existingPaymentsForMonth.length > 0 &&
+              selectedMonth && (
+                <div className="rounded-xl border border-maint/40 bg-maint/10 p-3">
+                  <p className="type-label !text-maint">
+                    Sudah ada pembayaran bulan ini
+                  </p>
+                  <ul className="type-caption mt-1 space-y-0.5">
+                    {existingPaymentsForMonth.map((payment, index) => (
+                      <li key={index} className="flex items-baseline gap-2">
+                        <span className="text-muted-foreground">
+                          {payment.note || "Pembayaran"}
+                        </span>
+                        <span className="leader" aria-hidden="true" />
+                        <span className="type-amount !text-sm">
+                          {formatNumberId(payment.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="type-caption mt-1.5 font-semibold">
+                    {totalExistingAmount >= monthlyPrice
+                      ? `Sudah lunas, lebih ${formatRupiah(totalExistingAmount - monthlyPrice)}.`
+                      : `Kurang ${formatRupiah(monthlyPrice - totalExistingAmount)} lagi.`}
+                  </p>
+                  <p className="type-fine text-muted-foreground">
+                    Pembayaran baru ditambahkan ke total bulan ini.
+                  </p>
+                </div>
+              )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
@@ -301,7 +338,7 @@ const PaymentForm = ({
                 disabled={!selectedRentalId}
               />
             </div>
-            
+
             <Input
               control={form.control}
               name="note"
@@ -312,14 +349,14 @@ const PaymentForm = ({
               required={false}
               disabled={!selectedRentalId}
             />
-            
+
             {modeUpdate && extraActions}
-            
+
             <FormActions>
               <Button
                 type="submit"
                 className="w-full"
-                disabled={loading || !selectedRentalId}
+                disabled={loading || !selectedRentalId || (modeUpdate && !form.formState.isDirty)}
               >
                 {loading && <LoaderCircle size={24} className="animate-spin" />}
                 {modeUpdate ? "Update" : "Catat Pembayaran"}
@@ -328,7 +365,16 @@ const PaymentForm = ({
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && <AddButton label={preSelectedRentalId ? `Catat pembayaran untuk ${rentals?.find((r) => r.id === parseInt(preSelectedRentalId))?.tenants?.name || "penyewa"}` : "Catat pembayaran"} onClick={handleButtonClick} />}
+      {!modeUpdate && (
+        <AddButton
+          label={
+            preSelectedRentalId
+              ? `Catat pembayaran untuk ${rentals?.find((r) => r.id === parseInt(preSelectedRentalId))?.tenants?.name || "penyewa"}`
+              : "Catat pembayaran"
+          }
+          onClick={handleButtonClick}
+        />
+      )}
     </>
   );
 };

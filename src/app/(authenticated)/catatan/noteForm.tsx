@@ -26,6 +26,8 @@ type Props = {
     modeUpdate: boolean;
     isUpdateOpen?: boolean;
     setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+    /** Edit mode: secondary actions (delete) shown above the save button. */
+    extraActions?: React.ReactNode;
 };
 
 const NoteForm = ({
@@ -35,6 +37,7 @@ const NoteForm = ({
     modeUpdate,
     isUpdateOpen,
     setUpdateOpen,
+    extraActions,
 }: Props) => {
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -197,10 +200,12 @@ const NoteForm = ({
                             options={apartmentOptions}
                         />
 
+                        {modeUpdate && extraActions}
+
                         <FormActions>
 <Button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || (modeUpdate && !form.formState.isDirty)}
                                 className="w-full"
                             >
                                 {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
