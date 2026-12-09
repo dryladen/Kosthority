@@ -54,3 +54,35 @@ await png(
   180,
   resolve(root, "src/app/apple-icon.png")
 );
+
+// Legacy favicon.ico (16/32/48). Next.js prefers app/favicon.ico over icon.svg, so the old starter
+// icon must be replaced, otherwise browsers keep showing it. Modern ICO files may embed PNG data.
+const icoSizes = [16, 32, 48];
+const icoImages = await Promise.all(
+  icoSizes.map((size) =>
+    sharp(Buffer.from(tileSvg({ scale: 0.82, radius: 10 })), { density: 384 })
+      .resize(size, size)
+      .png()
+      .toBuffer()
+  )
+);
+const header = Buffer.alloc(6);
+header.writeUInt16LE(0, 0); // reserved
+header.writeUInt16LE(1, 2); // type: icon
+header.writeUInt16LE(icoSizes.length, 4);
+let offset = 6 + 16 * icoSizes.length;
+const entries = icoSizes.map((size, i) => {
+  const entry = Buffer.alloc(16);
+  entry.writeUInt8(size, 0); // width
+  entry.writeUInt8(size, 1); // height
+  entry.writeUInt8(0, 2); // palette colours
+  entry.writeUInt8(0, 3); // reserved
+  entry.writeUInt16LE(1, 4); // colour planes
+  entry.writeUInt16LE(32, 6); // bits per pixel
+  entry.writeUInt32LE(icoImages[i].length, 8);
+  entry.writeUInt32LE(offset, 12);
+  offset += icoImages[i].length;
+  return entry;
+});
+await writeFile(resolve(root, "src/app/favicon.ico"), Buffer.concat([header, ...entries, ...icoImages]));
+console.log("wrote src/app/favicon.ico");
