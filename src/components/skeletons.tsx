@@ -56,7 +56,7 @@ export function HeroListSkeleton({ rows = 4 }: { rows?: number }) {
       <HeaderSkeleton />
       <div className="pt-5">
         <Skeleton className="h-[11px] w-40" />
-        <Skeleton className="mt-3 h-10 w-64 md:h-12" />
+        <Skeleton className="mt-3 h-10 w-64 max-w-full md:h-12" />
         <Skeleton className="mt-3 h-4 w-60" />
         <Skeleton className="mt-4 h-[52px] w-full rounded-full md:h-11 md:w-44" />
       </div>
@@ -131,7 +131,7 @@ export function DetailSkeleton({ rows = 4 }: { rows?: number }) {
           <Skeleton className="h-[11px] w-16" />
           <Skeleton className="h-5 w-28" />
         </div>
-        <Skeleton className="mt-3 h-3.5 w-64" />
+        <Skeleton className="mt-3 h-3.5 w-64 max-w-full" />
       </div>
       <RuleLabelSkeleton width="w-24" />
       {Array.from({ length: rows }).map((_, i) => (
@@ -162,7 +162,7 @@ export function ReportSectionsSkeleton() {
     <div aria-busy="true" aria-label="Memuat">
       <div className="pt-7">
         <Skeleton className="h-[11px] w-36" />
-        <Skeleton className="mt-3 h-10 w-64 md:h-12" />
+        <Skeleton className="mt-3 h-10 w-64 max-w-full md:h-12" />
         <Skeleton className="mt-3 h-4 w-72 max-w-full" />
       </div>
       <div className="grid gap-4 pt-7 md:grid-cols-2">

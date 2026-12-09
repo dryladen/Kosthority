@@ -496,14 +496,14 @@ export function DataTable<TData extends RowData, TValue>({
       </ul>
 
       {!isEmpty && (
-        <div className="flex items-center justify-end gap-2 py-4">
-          <div className="type-fine mr-auto text-muted-foreground md:mr-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-4">
+          <div className="type-fine text-muted-foreground">
             <span className="num font-semibold">{rows.length}</span> dari{" "}
             <span className="num font-semibold">{table.getRowCount()}</span>{" "}
             data
           </div>
           {showPager && (
-            <>
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -520,7 +520,7 @@ export function DataTable<TData extends RowData, TValue>({
               >
                 Selanjutnya
               </Button>
-            </>
+            </div>
           )}
         </div>
       )}

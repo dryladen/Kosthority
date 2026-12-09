@@ -211,6 +211,7 @@ export function AssignTenantForm({
                 <Button
                   type="button"
                   variant={mode === "existing" ? "default" : "outline"}
+                  className="h-auto min-h-11 whitespace-normal px-3 py-2 leading-tight"
                   onClick={() => form.setValue("mode", "existing")}
                 >
                   Penyewa yang ada
@@ -218,6 +219,7 @@ export function AssignTenantForm({
                 <Button
                   type="button"
                   variant={mode === "new" ? "default" : "outline"}
+                  className="h-auto min-h-11 whitespace-normal px-3 py-2 leading-tight"
                   onClick={() => form.setValue("mode", "new")}
                 >
                   Penyewa baru
@@ -257,7 +259,9 @@ export function AssignTenantForm({
                     enterKeyHint="next"
                   />
                   <div>
-                    <Label className="type-label mb-2 block">Foto KTP (opsional)</Label>
+                    <Label className="type-label mb-2 block">
+                      Foto KTP (opsional)
+                    </Label>
                     <KtpFrame
                       src={staged.previewUrl}
                       busy={uploading}

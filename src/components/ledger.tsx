@@ -28,13 +28,20 @@ export function LedgerLine({
   return (
     <div
       className={cn(
-        "flex min-h-11 items-baseline gap-2 py-2.5",
-        className
+        "flex min-h-11 flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2.5",
+        className,
       )}
     >
-      <span className="type-body">{label}</span>
+      <span className="type-body min-w-0">{label}</span>
       <span className="leader" aria-hidden="true" />
-      <span className={cn(plain ? "type-body font-semibold" : "type-amount")}>{value}</span>
+      <span
+        className={cn(
+          "ml-auto min-w-0 break-words text-right",
+          plain ? "type-body font-semibold" : "type-amount",
+        )}
+      >
+        {value}
+      </span>
     </div>
   );
 }
@@ -55,7 +62,7 @@ export function TotalRow({
     <div
       className={cn(
         "total-rule flex items-baseline justify-between gap-3 py-3",
-        className
+        className,
       )}
     >
       <span className="type-label-strong">{label}</span>
@@ -63,7 +70,7 @@ export function TotalRow({
         className={cn(
           "type-amount-lg",
           tone === "overdue" && "text-overdue",
-          tone === "paid" && "text-paid"
+          tone === "paid" && "text-paid",
         )}
       >
         {amount}
@@ -84,7 +91,7 @@ export function Stamp({
     <span
       className={cn(
         "inline-block -rotate-6 rounded-sm border-[2.5px] border-primary px-3 pb-[7px] pt-2 text-lg font-bold uppercase leading-none tracking-[0.14em] text-primary opacity-90",
-        className
+        className,
       )}
     >
       {children}

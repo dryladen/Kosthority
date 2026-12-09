@@ -42,7 +42,7 @@ export function PageHeader({
     >
       <header
         className={cn(
-          "flex items-end justify-between gap-3",
+          "flex flex-wrap items-end justify-between gap-x-3 gap-y-2",
           hasTabs && "pb-3",
         )}
       >
