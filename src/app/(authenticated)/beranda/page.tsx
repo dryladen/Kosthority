@@ -206,12 +206,12 @@ export default async function BerandaPage() {
           <Link
             key={href}
             href={href}
-            className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:bg-accent/40 active:bg-accent/60"
+            className="flex min-w-0 flex-col items-start gap-2.5 rounded-2xl border border-border bg-card p-3.5 transition-colors hover:bg-accent/40 active:bg-accent/60 md:flex-row md:items-center md:gap-3 md:p-3"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="type-caption min-w-0 font-semibold leading-tight">
+            <span className="type-caption block min-w-0 max-w-full font-semibold leading-tight [overflow-wrap:anywhere]">
               {label}
             </span>
           </Link>
