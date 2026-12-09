@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { api, HydrateClient } from "@/trpc/server";
 import { PageHeader } from "@/components/page-header";
 import { LedgerLine, RuleLabel, TotalRow } from "@/components/ledger";
@@ -59,7 +60,7 @@ export default async function BerandaPage() {
   if ((rooms ?? []).length === 0 && (paymentStatus ?? []).length === 0) {
     const steps = [
       { href: "/bangunan", label: "Tambah bangunan" },
-      { href: "/kamar", label: "Tambah kamar dan harganya" },
+      { href: "/kamar?massal=1", label: "Buat kamar sekaligus" },
       { href: "/penyewa", label: "Catat penyewa" },
       { href: "/penghuni", label: "Buat sewa untuk penyewa" },
       { href: "/pembayaran?baru=1", label: "Catat pembayaran pertama" },
@@ -80,12 +81,13 @@ export default async function BerandaPage() {
             <li key={step.href}>
               <Link
                 href={step.href}
-                className="flex min-h-14 items-baseline gap-3 border-b border-border py-3.5 hover:bg-accent/40"
+                className="flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 hover:bg-accent/60"
               >
-                <span className="type-amount w-4 text-muted-foreground">{index + 1}</span>
-                <span className="type-body font-semibold">{step.label}</span>
-                <span className="leader" aria-hidden="true" />
-                <span className="type-caption font-semibold text-primary">Buka ›</span>
+                <span className="type-amount flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                  {index + 1}
+                </span>
+                <span className="type-body min-w-0 flex-1 font-semibold">{step.label}</span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -119,21 +121,17 @@ export default async function BerandaPage() {
             </p>
 
             {/* Mobile: the filled action is the tab bar's Catat bayar, so "Tagih" is an outline here. */}
-            <div className="mt-4 flex flex-col gap-3 md:flex-row">
-              {behind.length > 0 && (
-                <>
-                  <Button asChild variant="outline" size="lg" className="w-full md:hidden">
-                    <Link href="/laporan">Tagih {behind.length} penyewa</Link>
-                  </Button>
-                  <Button asChild className="hidden md:inline-flex">
-                    <Link href="/laporan">Tagih {behind.length} penyewa</Link>
-                  </Button>
-                </>
-              )}
-              <Button asChild variant="outline" className="hidden md:inline-flex">
-                <Link href="/pembayaran?baru=1">Catat pembayaran</Link>
-              </Button>
-            </div>
+            {/* Desktop has "Catat pembayaran" in the sidebar and "Catat bayar" on each row, so only "Tagih" is here. */}
+            {behind.length > 0 && (
+              <div className="mt-4">
+                <Button asChild variant="outline" size="lg" className="w-full md:hidden">
+                  <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+                </Button>
+                <Button asChild className="hidden md:inline-flex">
+                  <Link href="/laporan">Tagih {behind.length} penyewa</Link>
+                </Button>
+              </div>
+            )}
           </section>
 
           {behind.length > 0 && (
@@ -148,7 +146,7 @@ export default async function BerandaPage() {
                     <li key={r.rental.id}>
                       <Link
                         href={`/laporan/detail/${r.rental.id}`}
-                        className="block border-b border-border pb-2.5 pt-3"
+                        className="block py-3.5"
                       >
                         <div className="flex items-baseline gap-2">
                           <span className="type-body min-w-0 max-w-[62%] truncate font-semibold">
@@ -181,7 +179,7 @@ export default async function BerandaPage() {
               {/* Desktop: ruled table, with the action on the row it belongs to */}
               <table className="hidden w-full md:table">
                 <thead>
-                  <tr className="type-label border-b-2 border-rule-strong text-left">
+                  <tr className="type-label border-b border-border text-left">
                     <th className="px-2 pb-2 pt-2.5 font-semibold">Penyewa</th>
                     <th className="px-2 pb-2 pt-2.5 font-semibold">Status</th>
                     <th className="px-2 pb-2 pt-2.5 text-right font-semibold">Jumlah</th>
@@ -192,7 +190,7 @@ export default async function BerandaPage() {
                   {behind.map((r) => {
                     const due = oldestDueDate(r.oldestUnpaidMonth, r.rental.move_in);
                     return (
-                      <tr key={r.rental.id} className="h-16 border-b border-border hover:bg-accent/40">
+                      <tr key={r.rental.id} className="h-16 hover:bg-accent/40">
                         <td className="whitespace-nowrap px-2">
                           <Link
                             href={`/laporan/detail/${r.rental.id}`}
