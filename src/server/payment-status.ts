@@ -1,4 +1,4 @@
-import { eq, inArray, ne } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import type { db as Database } from "@/db";
 import { apartments, houses, payments, rentals, tenants } from "@/db/schema";
 import { computeArrears } from "@/lib/arrears";
@@ -8,7 +8,9 @@ import { toRupiahNumber } from "@/lib/money";
 // ADR 0006/0008: every non-cancelled rental, arrears from the single computeArrears function.
 // Shared by the report router (screens) and the daily reminder (cron), so both always agree.
 export async function getPaymentStatus(db: typeof Database) {
-  const rawRentals = await db
+  // The two queries are independent (payments are joined to their rental instead of filtered by fetched ids),
+  // so they run side by side: one round trip to the database instead of two in a row.
+  const rentalsQuery = db
     .select({
       id: rentals.id,
       house_id: rentals.house_id,
@@ -27,6 +29,19 @@ export async function getPaymentStatus(db: typeof Database) {
     .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
     .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
     .where(ne(rentals.status, "cancelled"));
+
+  const paymentsQuery = db
+    .select({
+      rental_id: payments.rental_id,
+      amount: payments.amount,
+      for_month: payments.for_month,
+      created_at: payments.created_at,
+    })
+    .from(payments)
+    .innerJoin(rentals, eq(payments.rental_id, rentals.id))
+    .where(ne(rentals.status, "cancelled"));
+
+  const [rawRentals, rentalPaymentsAll] = await Promise.all([rentalsQuery, paymentsQuery]);
 
   const typedRentals = rawRentals.map((r) => ({
     id: r.id,
@@ -47,20 +62,6 @@ export async function getPaymentStatus(db: typeof Database) {
       phone: r.tenant_phone ?? "",
     },
   }));
-
-  const rentalIds = typedRentals.map((r) => r.id);
-  const rentalPaymentsAll =
-    rentalIds.length > 0
-      ? await db
-          .select({
-            rental_id: payments.rental_id,
-            amount: payments.amount,
-            for_month: payments.for_month,
-            created_at: payments.created_at,
-          })
-          .from(payments)
-          .where(inArray(payments.rental_id, rentalIds))
-      : [];
 
   const today = todayJakarta();
 
