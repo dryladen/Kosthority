@@ -109,9 +109,9 @@ export default async function DetailTagihanPage({ params }: Props) {
               Sewa belum dimulai, belum ada tagihan.
             </p>
           ) : (
-            <ul>
+            <ul className="space-y-2">
               {arrears.months.map((m) => (
-                <li key={m.month} className="py-3.5">
+                <li key={m.month} className="rounded-2xl border border-border bg-card px-4 py-3">
                   <div className="flex items-baseline gap-2">
                     <span className="type-body font-semibold">{monthLabel(m.month)}</span>
                     <span className="leader" aria-hidden="true" />
@@ -148,7 +148,7 @@ export default async function DetailTagihanPage({ params }: Props) {
               <p className="py-6 type-caption text-muted-foreground">Belum ada pembayaran.</p>
             ) : (
               payments.map((p) => (
-                <div key={p.id} className="py-3.5">
+                <div key={p.id} className="mb-2 rounded-2xl border border-border bg-card px-4 py-3">
                   <div className="flex items-baseline gap-2">
                     <span className="type-body font-semibold">
                       {monthLabel(p.for_month.slice(0, 7))}

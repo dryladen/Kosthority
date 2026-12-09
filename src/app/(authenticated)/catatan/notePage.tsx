@@ -1,341 +1,245 @@
 "use client";
-import { PageHeader } from "@/components/page-header";
+
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/trpc/react";
-import { useRefreshAfter } from "@/trpc/use-refresh";
-import {
-    NotebookText,
-    Search,
-    Filter,
-    Edit,
-    Trash2,
-    Calendar,
-    Building,
-    AlertCircle,
-    CheckCircle,
-    Clock
-} from "lucide-react";
-import { noteCategoryLabels, notePriorityLabels, notePriorityColors } from "@/utils/schemas/note";
-import { Note } from "@/utils/types";
-import NoteForm from "./noteForm";
+import { NotebookText, Search } from "lucide-react";
 import { toast } from "sonner";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
+import { PageHeader } from "@/components/page-header";
+import { RowActions, DangerAction } from "@/components/row-actions";
+import { StatusMark, type StatusTone } from "@/components/status-mark";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDateId, todayJakarta } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
+import { noteCategoryLabels, notePriorityLabels } from "@/utils/schemas/note";
+import { Note } from "@/utils/types";
+import NoteForm from "./noteForm";
+
+const PRIORITY_TONE: Record<string, StatusTone> = {
+  high: "overdue",
+  medium: "maint",
+  low: "neutral",
+};
+
+// One group of filter chips with its label, so it is clear what is being filtered.
+function ChipGroup({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <div>
+      <Label className="type-label mb-2 block">{label}</Label>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+        {[{ value: "all", label: "Semua" }, ...options].map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "type-caption h-9 rounded-full px-4 font-medium transition-colors",
+              value === option.value
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-foreground hover:bg-accent",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function NotePage() {
-    const [searchTerm, setSearchTerm] = useState("");
-    const [selectedCategory, setSelectedCategory] = useState<string>("all");
-    const [selectedPriority, setSelectedPriority] = useState<string>("all");
-    const [isUpdateOpen, setUpdateOpen] = useState(false);
-    const [selectedNote, setSelectedNote] = useState<Note | undefined>(undefined);
-    const [isDeleteOpen, setDeleteOpen] = useState(false);
-    const [noteToDelete, setNoteToDelete] = useState<Note | undefined>(undefined);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [priority, setPriority] = useState("all");
+  const [editing, setEditing] = useState<Note | undefined>();
+  const [editOpen, setEditOpen] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
+  const { data: notes, isLoading } = api.note.list.useQuery();
+  const refreshAfter = useRefreshAfter();
+  const remove = api.note.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Catatan dihapus");
+      setDeleteOpen(false);
+      setEditOpen(false);
+      void refreshAfter("note");
+    },
+    onError: (error) =>
+      toast.error(`Gagal menghapus catatan: ${error.message}`),
+  });
 
-    // Get notes data
-    const { data: notes, isLoading } = api.note.list.useQuery();
+  const all = notes ?? [];
+  const term = search.trim().toLowerCase();
+  const shown = all.filter(
+    (note) =>
+      (!term ||
+        note.title.toLowerCase().includes(term) ||
+        note.content.toLowerCase().includes(term)) &&
+      (category === "all" || note.category === category) &&
+      (priority === "all" || note.priority === priority),
+  );
 
-    const refreshAfter = useRefreshAfter();
-    const deleteNote = api.note.delete.useMutation({
-        onSuccess: () => {
-            toast.success("Catatan berhasil dihapus!");
-            setDeleteOpen(false);
-            setNoteToDelete(undefined);
-            void refreshAfter("note");
-        },
-        onError: (error) => {
-            toast.error(`Gagal menghapus catatan: ${error.message}`);
-        },
-    });
+  const open = (note: Note) => {
+    setEditing(note);
+    setOpenCount((count) => count + 1);
+    setEditOpen(true);
+  };
 
-    const handleEdit = (note: Note) => {
-        setSelectedNote(note);
-        setUpdateOpen(true);
-    };
+  const header = (
+    <PageHeader
+      title="Catatan"
+      actions={
+        <NoteForm
+          title="Tambah Catatan Baru"
+          description="Buat catatan baru untuk mencatat informasi penting"
+          modeUpdate={false}
+        />
+      }
+    />
+  );
 
-    const handleDelete = (note: Note) => {
-        setNoteToDelete(note);
-        setDeleteOpen(true);
-    };
-
-    const confirmDelete = async () => {
-        if (noteToDelete?.id) {
-            await deleteNote.mutateAsync({ id: noteToDelete.id });
-        }
-    };
-
-    const formatDate = (dateString: string) => {
-        return new Intl.DateTimeFormat("id-ID", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        }).format(new Date(dateString));
-    };
-
-    // Filter notes based on search term and filters
-    const filteredNotes = notes?.filter(note => {
-        const matchesSearch = note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            note.content.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesCategory = selectedCategory === "all" || note.category === selectedCategory;
-        const matchesPriority = selectedPriority === "all" || note.priority === selectedPriority;
-
-        return matchesSearch && matchesCategory && matchesPriority;
-    }) || [];
-
-    const getPriorityIcon = (priority: string) => {
-        switch (priority) {
-            case "high":
-                return <AlertCircle className="h-4 w-4" />;
-            case "medium":
-                return <Clock className="h-4 w-4" />;
-            case "low":
-                return <CheckCircle className="h-4 w-4" />;
-            default:
-                return <Clock className="h-4 w-4" />;
-        }
-    };
-
-    if (isLoading) {
-        return (
-            <div className="space-y-6">
-                <PageHeader title="Catatan" />
-
-                {/* Header skeleton */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <Skeleton className="h-10 w-32" />
-                    <div className="flex gap-2">
-                        <Skeleton className="h-10 w-48" />
-                        <Skeleton className="h-10 w-32" />
-                        <Skeleton className="h-10 w-32" />
-                    </div>
-                </div>
-
-                {/* Notes skeleton */}
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <Card key={i}>
-                            <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <Skeleton className="h-5 w-32" />
-                                    <div className="flex gap-2">
-                                        <Skeleton className="h-5 w-16" />
-                                        <Skeleton className="h-5 w-16" />
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                <Skeleton className="h-16 w-full" />
-                                <div className="flex justify-between items-center">
-                                    <Skeleton className="h-4 w-24" />
-                                    <div className="flex gap-1">
-                                        <Skeleton className="h-8 w-8" />
-                                        <Skeleton className="h-8 w-8" />
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
+  if (isLoading) {
     return (
-        <div className="space-y-6">
-            {/* The add action sits beside the title, like every other list page. */}
-            <PageHeader
-                title="Catatan"
-                actions={
-                    <NoteForm
-                        title="Tambah Catatan Baru"
-                        description="Buat catatan baru untuk mencatat informasi penting"
-                        modeUpdate={false}
-                    />
-                }
-            />
-
-            {/* Search and filters */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Cari catatan..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10 w-full sm:w-48"
-                        />
-                    </div>
-
-                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                        <SelectTrigger className="w-full sm:w-32">
-                            <SelectValue placeholder="Kategori" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Semua</SelectItem>
-                            {Object.entries(noteCategoryLabels).map(([value, label]) => (
-                                <SelectItem key={value} value={value}>{label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    <Select value={selectedPriority} onValueChange={setSelectedPriority}>
-                        <SelectTrigger className="w-full sm:w-32">
-                            <SelectValue placeholder="Prioritas" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Semua</SelectItem>
-                            {Object.entries(notePriorityLabels).map(([value, label]) => (
-                                <SelectItem key={value} value={value}>{label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-
-            {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Catatan</CardTitle>
-                        <NotebookText className="h-4 w-4 text-primary" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{notes?.length || 0}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Prioritas Tinggi</CardTitle>
-                        <AlertCircle className="h-4 w-4 text-overdue" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {notes?.filter(note => note.priority === "high").length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Perawatan</CardTitle>
-                        <Clock className="h-4 w-4 text-maint" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {notes?.filter(note => note.category === "maintenance").length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Penting</CardTitle>
-                        <AlertCircle className="h-4 w-4 text-purple-500" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {notes?.filter(note => note.category === "important").length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Notes Grid */}
-            {filteredNotes.length === 0 ? (
-                <Card className="p-8 text-center">
-                    <NotebookText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Tidak ada catatan</h3>
-                    <p className="text-muted-foreground mb-4">
-                        {searchTerm || selectedCategory !== "all" || selectedPriority !== "all"
-                            ? "Tidak ada catatan yang sesuai dengan filter"
-                            : "Belum ada catatan yang dibuat"}
-                    </p>
-                </Card>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredNotes.map((note) => (
-                        <Card key={note.id} className="hover:shadow-md transition-shadow">
-                            <CardHeader className="pb-3">
-                                <div className="flex justify-between items-start gap-2">
-                                    <CardTitle className="text-base line-clamp-2">{note.title}</CardTitle>
-                                    <div className="flex gap-2 flex-shrink-0">
-                                        <Badge variant="outline" className={notePriorityColors[note.priority as keyof typeof notePriorityColors]}>
-                                            {getPriorityIcon(note.priority)}
-                                            <span className="ml-1">{notePriorityLabels[note.priority as keyof typeof notePriorityLabels]}</span>
-                                        </Badge>
-                                        <Badge variant="secondary">
-                                            {noteCategoryLabels[note.category as keyof typeof noteCategoryLabels]}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                <p className="text-sm text-muted-foreground line-clamp-3">
-                                    {note.content}
-                                </p>
-
-                                <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-                                    <div className="flex items-center gap-1">
-                                        <Calendar className="h-3 w-3" />
-                                        {formatDate(note.created_at)}
-                                    </div>
-                                    {note.apartment_id && (
-                                        <div className="flex items-center gap-1">
-                                            <Building className="h-3 w-3" />
-                                            {notes?.find(n => n.id === note.id)?.apartments?.name || "Bangunan"}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="flex justify-end gap-1 pt-2 border-t">
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleEdit(note)}
-                                        className="h-8 w-8 p-0"
-                                    >
-                                        <Edit className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleDelete(note)}
-                                        className="h-8 w-8 p-0 text-overdue hover:text-overdue"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            )}
-
-            {/* Update Note Dialog */}
-            <NoteForm
-                data={selectedNote}
-                title="Edit Catatan"
-                description="Perbarui informasi catatan"
-                modeUpdate={true}
-                isUpdateOpen={isUpdateOpen}
-                setUpdateOpen={setUpdateOpen}
-            />
-
-            {/* Delete Confirmation Dialog */}
-            <DeleteDialog
-                deleteOpen={isDeleteOpen}
-                setDeleteOpen={setDeleteOpen}
-                actionFn={confirmDelete}
-            />
+      <div>
+        {header}
+        <div className="mt-4 space-y-3">
+          <Skeleton className="h-11 w-full rounded-xl" />
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+          ))}
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div>
+      {header}
+
+      {all.length > 0 && (
+        <div className="mt-4 space-y-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Cari catatan"
+              placeholder="Cari catatan..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="pl-10 md:max-w-sm"
+            />
+          </div>
+          <ChipGroup
+            label="Kategori"
+            value={category}
+            onChange={setCategory}
+            options={Object.entries(noteCategoryLabels).map(
+              ([value, label]) => ({ value, label }),
+            )}
+          />
+          <ChipGroup
+            label="Prioritas"
+            value={priority}
+            onChange={setPriority}
+            options={Object.entries(notePriorityLabels).map(
+              ([value, label]) => ({ value, label }),
+            )}
+          />
+          <p className="type-fine text-muted-foreground">
+            <span className="num font-semibold">{shown.length}</span> dari{" "}
+            <span className="num font-semibold">{all.length}</span> catatan
+          </p>
+        </div>
+      )}
+
+      {shown.length === 0 ? (
+        <div className="py-16 text-center">
+          <NotebookText
+            className="mx-auto mb-3 h-10 w-10 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="type-heading">
+            {all.length === 0 ? "Belum ada catatan" : "Tidak ada yang cocok"}
+          </p>
+          <p className="type-caption mt-1.5 text-muted-foreground">
+            {all.length === 0
+              ? "Tambahkan yang pertama dengan tombol di atas."
+              : "Ubah kata kunci atau filter di atas."}
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((note) => (
+            <li key={note.id}>
+              <button
+                type="button"
+                onClick={() => open(note)}
+                className="block h-full w-full rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:bg-accent/40 active:bg-accent/60"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="type-body line-clamp-2 min-w-0 font-semibold">
+                    {note.title}
+                  </p>
+                  <StatusMark tone={PRIORITY_TONE[note.priority] ?? "neutral"}>
+                    {notePriorityLabels[note.priority]}
+                  </StatusMark>
+                </div>
+                <p className="type-caption mt-1 text-muted-foreground">
+                  {noteCategoryLabels[note.category]}
+                  {note.apartments?.name ? ` · ${note.apartments.name}` : ""}
+                </p>
+                <p className="type-caption mt-3 line-clamp-3 border-t border-border pt-3">
+                  {note.content}
+                </p>
+                <p className="type-fine mt-3 text-muted-foreground">
+                  Dibuat {formatDateId(todayJakarta(new Date(note.created_at)))}
+                </p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <NoteForm
+          key={openCount}
+          data={editing}
+          title="Edit Catatan"
+          description="Perbarui informasi catatan"
+          modeUpdate
+          isUpdateOpen={editOpen}
+          setUpdateOpen={setEditOpen}
+          extraActions={
+            <RowActions>
+              <DangerAction onClick={() => setDeleteOpen(true)}>
+                Hapus catatan
+              </DangerAction>
+            </RowActions>
+          }
+        />
+      )}
+
+      <DeleteDialog
+        deleteOpen={deleteOpen}
+        setDeleteOpen={setDeleteOpen}
+        actionFn={() =>
+          editing ? remove.mutate({ id: editing.id }) : undefined
+        }
+      />
+    </div>
+  );
 }

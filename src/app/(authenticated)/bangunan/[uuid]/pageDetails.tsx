@@ -159,9 +159,12 @@ const PageDetails = ({ data, mapSrc }: Props) => {
             </Button>
           </div>
         ) : (
-          <ul>
+          <ul className="space-y-2">
             {rooms.map((room) => (
-              <li key={room.id} className="flex items-center justify-between gap-3 py-2.5">
+              <li
+                key={room.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"
+              >
                 <div className="min-w-0">
                   <p className="type-body truncate font-semibold">{room.name}</p>
                   <p className="type-caption text-muted-foreground">

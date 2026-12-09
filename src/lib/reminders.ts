@@ -52,5 +52,5 @@ export function buildReminder(items: ReminderItem[]): Reminder | null {
       ? `${behind.length} tagihan menunggak`
       : `${dueToday.length} tagihan jatuh tempo hari ini`;
 
-  return { title, body: parts.join(" "), url: "/laporan" };
+  return { title, body: parts.join(" "), url: "/laporan?tampil=menunggak" };
 }

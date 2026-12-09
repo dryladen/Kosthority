@@ -23,7 +23,7 @@ describe("buildReminder", () => {
     ]);
     expect(reminder?.title).toBe("2 tagihan menunggak");
     expect(reminder?.body).toBe("Menunggak Rp 2.850.000 dari 2 penyewa, paling lama 14 hari.");
-    expect(reminder?.url).toBe("/laporan");
+    expect(reminder?.url).toBe("/laporan?tampil=menunggak");
   });
 
   it("names who is due today, by first name", () => {

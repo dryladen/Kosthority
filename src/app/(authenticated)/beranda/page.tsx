@@ -174,51 +174,55 @@ export default async function BerandaPage() {
     <HydrateClient>
       <PageHeader title="Beranda" kicker={todayLabel()} />
 
+      {/* What needs attention first, in the same bordered card the Tagihan and Keuangan pages use. */}
+      <section className="mt-4 rounded-2xl border border-border bg-card p-5">
+        <p className="type-label">Sudah lewat jatuh tempo</p>
+        <p
+          className={`type-display mt-2 ${totalOutstanding > 0 ? "text-overdue" : "text-paid"}`}
+        >
+          <span className="type-body mr-1.5 font-normal tracking-normal text-muted-foreground">
+            Rp
+          </span>
+          {formatNumberId(totalOutstanding)}
+        </p>
+        <p className="type-caption mt-2 text-muted-foreground">
+          {behind.length > 0
+            ? `dari ${behind.length} penyewa, paling lama ${longestLate} hari${totalFee > 0 ? `, ditambah denda ${formatRupiah(totalFee)}` : ""}`
+            : "Semua tagihan yang sudah jatuh tempo lunas."}
+        </p>
+        {behind.length > 0 && (
+          <Button asChild variant="outline" size="sm" className="mt-4">
+            <Link href="/laporan?tampil=menunggak">Lihat tagihan</Link>
+          </Button>
+        )}
+      </section>
+
+      <RuleLabel>Aksi cepat</RuleLabel>
       <nav
         aria-label="Aksi cepat"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-5 md:mx-0 md:flex-wrap md:px-0"
+        className="grid grid-cols-2 gap-3 md:grid-cols-4"
       >
         {actions.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
-            className="type-caption inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-4 font-semibold text-primary hover:bg-accent/70"
+            className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:bg-accent/40 active:bg-accent/60"
           >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="type-caption min-w-0 font-semibold leading-tight">
+              {label}
+            </span>
           </Link>
         ))}
       </nav>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <Widget
-          label="Sudah lewat jatuh tempo"
-          href="/laporan"
-          className="md:col-span-2 xl:col-span-1"
-        >
-          <p
-            className={`type-display ${totalOutstanding > 0 ? "text-overdue" : "text-paid"}`}
-          >
-            <span className="type-body mr-1.5 font-normal tracking-normal text-muted-foreground">
-              Rp
-            </span>
-            {formatNumberId(totalOutstanding)}
-          </p>
-          <p className="type-caption mt-1.5 text-muted-foreground">
-            {behind.length > 0
-              ? `dari ${behind.length} penyewa, paling lama ${longestLate} hari`
-              : "Semua tagihan yang sudah jatuh tempo lunas."}
-          </p>
-          {totalFee > 0 && (
-            <p className="type-caption mt-1 text-overdue">
-              + denda {formatRupiah(totalFee)}
-            </p>
-          )}
-        </Widget>
-
+      <RuleLabel>Ringkasan</RuleLabel>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <Widget label="Kas bulan ini" href="/keuangan">
           <p
-            className={`type-headline ${net >= 0 ? "text-paid" : "text-overdue"}`}
+            className={`type-title ${net >= 0 ? "text-paid" : "text-overdue"}`}
           >
             {formatRupiah(net)}
           </p>
@@ -229,14 +233,14 @@ export default async function BerandaPage() {
         </Widget>
 
         <Widget label="Hunian" href="/kamar">
-          <p className="type-headline">
+          <p className="type-title">
             {occupancy}%{" "}
             <span className="type-caption font-normal text-muted-foreground">
               terisi
             </span>
           </p>
           <div
-            className="mt-2 h-2 overflow-hidden rounded-full bg-background"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-secondary"
             role="presentation"
           >
             <div
@@ -250,9 +254,9 @@ export default async function BerandaPage() {
         </Widget>
 
         <Widget label="Estimasi pendapatan per bulan" href="/penghuni">
-          <p className="type-headline">{formatRupiah(contracted)}</p>
+          <p className="type-title">{formatRupiah(contracted)}</p>
           <div
-            className="mt-2 h-2 overflow-hidden rounded-full bg-background"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-secondary"
             role="presentation"
           >
             <div
@@ -261,25 +265,23 @@ export default async function BerandaPage() {
             />
           </div>
           <p className="type-caption mt-1.5 text-muted-foreground">
-            Dari sewa berjalan. Jika semua kamar terisi:{" "}
+            Jika semua kamar terisi:{" "}
             <span className="num">{formatRupiah(potential)}</span>
-            {unrealized > 0
-              ? ` (kurang ${formatRupiah(unrealized)} dari kamar kosong)`
-              : ""}
+            {unrealized > 0 ? ` (kurang ${formatRupiah(unrealized)})` : ""}
           </p>
         </Widget>
 
         <Widget label="Kamar kosong" href="/kamar">
-          <p className="type-headline">{vacant}</p>
+          <p className="type-title">{vacant}</p>
           <p className="type-caption mt-1.5 text-muted-foreground">
             {vacant > 0
-              ? "Siap disewakan. Buka daftar kamar lalu pilih Isi kamar."
+              ? "Siap disewakan. Pilih Isi kamar di daftar kamar."
               : "Semua kamar sudah terisi."}
           </p>
         </Widget>
 
         <Widget label="Sewa berakhir 30 hari" href="/penghuni">
-          <p className="type-headline">{endingSoon}</p>
+          <p className="type-title">{endingSoon}</p>
           <p className="type-caption mt-1.5 text-muted-foreground">
             {endingSoon > 0
               ? "Hubungi penyewa untuk perpanjangan."
@@ -292,7 +294,7 @@ export default async function BerandaPage() {
         {toReview.length > 0 && (
           <section>
             <RuleLabel>Janji perlu ditinjau · {toReview.length}</RuleLabel>
-            <ul>
+            <ul className="space-y-2">
               {toReview.map((r) => (
                 <li
                   key={r.rental.id}
@@ -324,7 +326,7 @@ export default async function BerandaPage() {
             <RuleLabel>
               Jatuh tempo 7 hari ke depan · {upcoming.length}
             </RuleLabel>
-            <ul>
+            <ul className="space-y-2">
               {upcoming.map(({ row: r, soon }) => (
                 <li
                   key={r.rental.id}
@@ -364,67 +366,86 @@ export default async function BerandaPage() {
             <RuleLabel>Belum bayar</RuleLabel>
 
             {/* Mobile: ledger lines */}
-            <ul className="md:hidden">
+            <ul className="space-y-3 md:hidden">
               {behind.map((r) => {
                 const due = oldestDueDate(
                   r.oldestUnpaidMonth,
                   r.rental.move_in,
                 );
+                const partial =
+                  r.partialPaymentMonths.length > 0 &&
+                  r.missingMonths.length === 0;
                 return (
-                  <li key={r.rental.id} className="flex items-center gap-2">
+                  <li
+                    key={r.rental.id}
+                    className="overflow-hidden rounded-2xl border border-border bg-card"
+                  >
                     <Link
                       href={`/laporan/detail/${r.rental.id}`}
-                      className="block min-w-0 flex-1 py-3.5"
+                      className="block px-4 pb-3 pt-4"
                     >
-                      <div className="flex items-baseline gap-2">
-                        <span className="type-body min-w-0 max-w-[62%] truncate font-semibold">
-                          {r.rental.tenants.name || "Tanpa nama"}
-                        </span>
-                        <span className="leader" aria-hidden="true" />
-                        <span className="type-amount">
-                          {formatNumberId(r.outstanding)}
-                        </span>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="type-body truncate font-semibold">
+                            {r.rental.tenants.name || "Tanpa nama"}
+                          </p>
+                          <p className="type-caption truncate text-muted-foreground">
+                            {r.rental.houses.name} ·{" "}
+                            {r.rental.houses.apartments.name}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="type-amount text-overdue">
+                            {formatNumberId(r.outstanding)}
+                          </p>
+                          {r.lateFee.owed > 0 && (
+                            <p className="type-fine text-overdue">
+                              + denda {formatRupiah(r.lateFee.owed)}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-3">
-                        <span className="type-caption min-w-0 truncate text-muted-foreground">
-                          {r.rental.houses.name} ·{" "}
-                          {r.rental.houses.apartments.name}
-                          {due ? ` · Tempo ${formatDayMonthId(due)}` : ""}
-                        </span>
-                        <StatusMark
-                          tone={
-                            r.partialPaymentMonths.length > 0 &&
-                            r.missingMonths.length === 0
-                              ? "partial"
-                              : "overdue"
-                          }
-                        >
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <StatusMark tone={partial ? "partial" : "overdue"}>
                           Telat {r.lateDays} hari
                         </StatusMark>
+                        {due && (
+                          <span className="type-fine text-muted-foreground">
+                            Tempo {formatDayMonthId(due)}
+                          </span>
+                        )}
                       </div>
-                      {r.lateFee.owed > 0 && (
-                        <p className="type-caption mt-1 text-overdue">
-                          + denda {formatRupiah(r.lateFee.owed)}
-                        </p>
-                      )}
                       {r.promise && (
-                        <p className="type-caption mt-1 text-maint">
+                        <p className="type-caption mt-3 rounded-xl bg-maint/10 px-3 py-2 text-maint">
                           Berjanji: {r.promise.note}
                         </p>
                       )}
                     </Link>
-                    <WhatsAppButton
-                      phone={r.rental.tenants.phone}
-                      text={overdueMessage({
-                        tenant: r.rental.tenants.name,
-                        room: r.rental.houses.name,
-                        building: r.rental.houses.apartments.name,
-                        amount: r.outstanding,
-                        lateDays: r.lateDays,
-                        fee: r.lateFee.owed,
-                      })}
-                      className="shrink-0"
-                    />
+                    <div className="flex gap-2 border-t border-border p-2">
+                      <WhatsAppButton
+                        phone={r.rental.tenants.phone}
+                        label="WhatsApp"
+                        className="h-10 flex-1"
+                        text={overdueMessage({
+                          tenant: r.rental.tenants.name,
+                          room: r.rental.houses.name,
+                          building: r.rental.houses.apartments.name,
+                          amount: r.outstanding,
+                          lateDays: r.lateDays,
+                          fee: r.lateFee.owed,
+                        })}
+                      />
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="h-10 flex-1"
+                      >
+                        <Link href={`/pembayaran?rental=${r.rental.id}`}>
+                          Catat bayar
+                        </Link>
+                      </Button>
+                    </div>
                   </li>
                 );
               })}
@@ -548,9 +569,15 @@ function Widget({
   return (
     <Link
       href={href}
-      className={`block rounded-2xl bg-secondary p-4 transition-colors hover:bg-accent/60 ${className ?? ""}`}
+      className={`block rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-accent/40 ${className ?? ""}`}
     >
-      <p className="type-label">{label}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="type-label">{label}</p>
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+      </div>
       <div className="mt-2">{children}</div>
     </Link>
   );
