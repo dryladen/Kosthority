@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { PushToggle } from "@/components/push-toggle";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { signOutAction } from "@/app/actions";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,8 @@ export function DesktopSidebar({ email }: { email: string }) {
         ))}
       </nav>
 
+      <PushToggle className="border-t border-border px-4 py-3" />
+
       <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
         <span className="min-w-0 truncate text-sm text-muted-foreground" title={email}>
           {email}
@@ -53,7 +56,7 @@ export function DesktopSidebar({ email }: { email: string }) {
           <form action={signOutAction}>
             <button
               type="submit"
-              className="text-sm font-semibold text-primary hover:underline"
+              className="type-caption font-semibold text-primary hover:underline"
             >
               Keluar
             </button>

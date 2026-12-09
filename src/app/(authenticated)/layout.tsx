@@ -23,7 +23,7 @@ export default async function Layout({
     <TRPCReactProvider>
       <div className="min-h-dvh md:flex">
         <DesktopSidebar email={session.user.email || "admin"} />
-        <main className="min-w-0 flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-12">
+        <main className="min-w-0 flex-1 pb-[calc(86px+env(safe-area-inset-bottom))] md:pb-12">
           <div className="mx-auto w-full max-w-5xl px-4 md:px-10">{children}</div>
         </main>
         <BottomTabs />
