@@ -211,7 +211,7 @@ const RentalEditForm = ({
               <Button
                 type="submit"
                 className="w-full"
-                disabled={loading}
+                disabled={loading || (modeUpdate && !form.formState.isDirty)}
               >
                 {loading ? (
                   <>

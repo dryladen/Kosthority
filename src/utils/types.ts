@@ -25,6 +25,8 @@ export type Tenant = {
     ktp_address: string;
     ktp_public_id?: string | null;
     note?: string;
+    /** Rooms this tenant rents right now (active leases). Empty when not renting. */
+    rooms?: { name: string; building: string }[];
 };
 
 export type Rental = {

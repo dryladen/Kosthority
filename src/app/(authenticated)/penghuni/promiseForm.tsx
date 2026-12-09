@@ -1,5 +1,6 @@
 "use client";
 
+import { Label } from "@/components/ui/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
@@ -104,7 +105,7 @@ export function PromiseForm({
             label="Tinjau lagi pada"
           />
           <div>
-            <p className="type-label mb-2">Denda selama janji</p>
+            <Label className="type-label mb-2 block">Denda selama janji</Label>
             <div
               className="grid grid-cols-2 gap-2"
               role="group"

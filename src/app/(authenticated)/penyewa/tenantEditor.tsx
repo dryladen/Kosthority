@@ -25,6 +25,7 @@ export function TenantEditor({
 }: EditorProps<Tenant>) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const rooms = data.rooms ?? [];
   const waHref = whatsappUrl(
     data.phone,
     greetingMessage({ tenant: data.name }),
@@ -67,14 +68,29 @@ export function TenantEditor({
               hasPhoto={Boolean(data.ktp_public_id)}
             />
             <RowActions>
-              <ActionButton
-                onClick={() => {
-                  onOpenChange(false);
-                  setAssignOpen(true);
-                }}
-              >
-                Sewakan kamar
-              </ActionButton>
+              {rooms.length === 0 ? (
+                <ActionButton
+                  onClick={() => {
+                    onOpenChange(false);
+                    setAssignOpen(true);
+                  }}
+                >
+                  Sewakan kamar
+                </ActionButton>
+              ) : (
+                <>
+                  <p className="type-caption rounded-xl bg-accent px-3 py-2.5 text-primary">
+                    Sedang menyewa{" "}
+                    {rooms
+                      .map((room) => `${room.name} (${room.building})`)
+                      .join(", ")}
+                    . Akhiri sewanya dulu bila ingin menyewakan kamar lain.
+                  </p>
+                  <LinkAction href="/penghuni">
+                    Lihat sewa di Penghuni
+                  </LinkAction>
+                </>
+              )}
               {waHref && (
                 <LinkAction href={waHref} external>
                   Hubungi lewat WhatsApp

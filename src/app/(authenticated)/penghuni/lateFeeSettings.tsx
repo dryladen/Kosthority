@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -58,8 +58,16 @@ export function LateFeeSettings() {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Aturan denda
+      <Button
+        type="button"
+        variant="outline"
+        aria-label="Aturan denda"
+        title="Aturan denda"
+        className="h-12 shrink-0 gap-2 px-4"
+        onClick={() => setOpen(true)}
+      >
+        <Settings2 className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Aturan denda</span>
       </Button>
       <ResponsiveDialog
         isOpen={open}

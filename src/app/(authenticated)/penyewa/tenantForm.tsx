@@ -7,6 +7,8 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
+import { Label } from "@/components/ui/label";
+import { KtpFrame, useKtpUploader, useStagedKtp } from "./ktpFrame";
 
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -42,18 +44,20 @@ const TenantForm = ({
 
   const form = useForm<z.infer<typeof tenantSchema>>({
     resolver: zodResolver(tenantSchema),
-    defaultValues: !modeUpdate ? {
-      name: "",
-      phone: "",
-      ktp_address: "",
-      note: "",
-    } : {
-      id: data?.id || "",
-      name: data?.name || "",
-      phone: data?.phone || "",
-      ktp_address: data?.ktp_address || "",
-      note: data?.note || "",
-    },
+    defaultValues: !modeUpdate
+      ? {
+          name: "",
+          phone: "",
+          ktp_address: "",
+          note: "",
+        }
+      : {
+          id: data?.id || "",
+          name: data?.name || "",
+          phone: data?.phone || "",
+          ktp_address: data?.ktp_address || "",
+          note: data?.note || "",
+        },
   });
 
   const refreshAfter = useRefreshAfter();
@@ -71,8 +75,12 @@ const TenantForm = ({
     },
   });
 
+  const staged = useStagedKtp();
+  const uploadKtp = useKtpUploader();
+
   const createTenant = api.tenant.create.useMutation({
     onSuccess: () => {
+      staged.clear();
       toast.success("Data berhasil ditambahkan");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
@@ -85,9 +93,11 @@ const TenantForm = ({
     },
   });
 
-  const onSubmit: SubmitHandler<z.infer<typeof tenantSchema>> = async (formData) => {
+  const onSubmit: SubmitHandler<z.infer<typeof tenantSchema>> = async (
+    formData,
+  ) => {
     setLoading(true);
-    
+
     try {
       if (modeUpdate) {
         await updateTenant.mutateAsync({
@@ -98,7 +108,12 @@ const TenantForm = ({
           note: formData.note,
         });
       } else {
+        // A KTP photo picked now is uploaded first; its id is saved with the new tenant.
+        const ktpPublicId = staged.file
+          ? await uploadKtp(staged.file)
+          : undefined;
         await createTenant.mutateAsync({
+          ktp_public_id: ktpPublicId,
           name: formData.name,
           phone: formData.phone,
           ktp_address: formData.ktp_address,
@@ -106,6 +121,13 @@ const TenantForm = ({
         });
       }
     } catch (error) {
+      // Server errors are already shown by the mutation; this is for the photo upload.
+      if (!(error && typeof error === "object" && "shape" in error)) {
+        toast.error(
+          error instanceof Error ? error.message : "Gagal menyimpan data",
+        );
+      }
+      setLoading(false);
     }
   };
 
@@ -130,7 +152,11 @@ const TenantForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            noValidate
+            className="space-y-4"
+          >
             <Input
               control={form.control}
               name="name"
@@ -162,13 +188,21 @@ const TenantForm = ({
               type="text"
               required={false}
             />
+            {!modeUpdate && (
+              <div>
+                <Label className="type-label mb-2 block">
+                  Foto KTP (opsional)
+                </Label>
+                <KtpFrame
+                  src={staged.previewUrl}
+                  onPick={staged.pick}
+                  onRemove={staged.clear}
+                />
+              </div>
+            )}
             {modeUpdate && extraActions}
             <FormActions>
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading}
-              >
+              <Button type="submit" className="w-full" disabled={loading || (modeUpdate && !form.formState.isDirty)}>
                 {loading && <LoaderCircle size={24} className="animate-spin" />}
                 Simpan
               </Button>
@@ -176,7 +210,9 @@ const TenantForm = ({
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && <AddButton label="Tambah penyewa" onClick={handleButtonClick} />}
+      {!modeUpdate && (
+        <AddButton label="Tambah penyewa" onClick={handleButtonClick} />
+      )}
     </>
   );
 };

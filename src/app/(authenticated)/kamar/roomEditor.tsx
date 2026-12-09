@@ -4,7 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { asSetter, type EditorProps } from "@/components/datatables/editor";
-import { ActionButton, DangerAction, LinkAction, RowActions } from "@/components/row-actions";
+import {
+  ActionButton,
+  DangerAction,
+  RowActions,
+} from "@/components/row-actions";
 import { api } from "@/trpc/react";
 import { useRefreshAfter } from "@/trpc/use-refresh";
 import { Room } from "@/utils/types";
@@ -14,7 +18,8 @@ import { AssignTenantForm } from "../penghuni/assignTenantForm";
 export function RoomEditor({ data, open, onOpenChange }: EditorProps<Room>) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const buildingName = (data as Room & { apartments?: { name: string } }).apartments?.name;
+  const buildingName = (data as Room & { apartments?: { name: string } })
+    .apartments?.name;
   const refreshAfter = useRefreshAfter();
   const remove = api.room.delete.useMutation({
     onSuccess: () => {
@@ -23,12 +28,17 @@ export function RoomEditor({ data, open, onOpenChange }: EditorProps<Room>) {
       onOpenChange(false);
       void refreshAfter("room");
     },
-    onError: (error) => toast.error(error.message || "Terjadi kesalahan saat menghapus data"),
+    onError: (error) =>
+      toast.error(error.message || "Terjadi kesalahan saat menghapus data"),
   });
 
   return (
     <>
-      <DeleteDialog deleteOpen={deleteOpen} setDeleteOpen={setDeleteOpen} actionFn={() => remove.mutate(data.id)} />
+      <DeleteDialog
+        deleteOpen={deleteOpen}
+        setDeleteOpen={setDeleteOpen}
+        actionFn={() => remove.mutate(data.id)}
+      />
       <AssignTenantForm
         open={assignOpen}
         onOpenChange={setAssignOpen}
@@ -53,8 +63,15 @@ export function RoomEditor({ data, open, onOpenChange }: EditorProps<Room>) {
                 Isi kamar
               </ActionButton>
             )}
-            {data.status === "occupied" && <LinkAction href="/penghuni">Lihat sewa dan penghuni</LinkAction>}
-            <DangerAction onClick={() => setDeleteOpen(true)}>Hapus kamar</DangerAction>
+            {data.status === "occupied" && (
+              <p className="type-caption rounded-xl bg-accent px-3 py-2.5 text-primary">
+                Dihuni oleh {data.tenantName || "penyewa"}. Untuk mengakhiri
+                sewa, buka tab Penghuni.
+              </p>
+            )}
+            <DangerAction onClick={() => setDeleteOpen(true)}>
+              Hapus kamar
+            </DangerAction>
           </RowActions>
         }
       />

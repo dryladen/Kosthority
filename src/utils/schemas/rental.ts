@@ -27,6 +27,7 @@ export const assignToRoomSchema = z
             .object({
                 name: z.string().trim().min(1, "Nama penyewa wajib diisi").max(100, "Nama terlalu panjang"),
                 phone: z.string().trim().max(30, "Nomor HP terlalu panjang").optional(),
+                ktp_public_id: z.string().regex(/^ktp\/[A-Za-z0-9_-]{6,64}$/, "Foto tidak valid").optional(),
             })
             .optional(),
         move_in: z.string().min(1, "Mulai sewa wajib diisi"),

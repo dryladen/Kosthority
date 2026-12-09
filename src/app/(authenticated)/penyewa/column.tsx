@@ -19,15 +19,33 @@ export const columns: ColumnDef<Tenant>[] = [
     header: "Nama",
   },
   {
+    id: "rooms",
+    header: "Kamar",
+    accessorFn: (tenant) =>
+      (tenant.rooms ?? []).map((room) => room.name).join(", "),
+    cell: ({ row }) => {
+      const rooms = row.original.rooms ?? [];
+      if (rooms.length === 0)
+        return <span className="text-muted-foreground">Belum menyewa</span>;
+      return (
+        <div>
+          {rooms.map((room) => (
+            <div key={`${room.building}-${room.name}`}>
+              <span className="font-medium">{room.name}</span>
+              <span className="text-muted-foreground"> · {room.building}</span>
+            </div>
+          ))}
+        </div>
+      );
+    },
+  },
+  {
     accessorKey: "phone",
     header: "No. Telepon",
     cell: ({ row }) => {
       const phone = row.getValue("phone") as string;
       return (
-        <a 
-          href={`tel:${phone}`} 
-          className="text-primary hover:underline"
-        >
+        <a href={`tel:${phone}`} className="text-primary hover:underline">
           {phone}
         </a>
       );

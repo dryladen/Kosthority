@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { Label } from "@/components/ui/label";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
@@ -9,6 +10,7 @@ import type { z } from "zod";
 import { FormActions } from "@/components/form-actions";
 import { Input } from "@/components/form-controller/input";
 import SelectBox from "@/components/form-controller/selectionBox";
+import { KtpFrame, useKtpUploader, useStagedKtp } from "../penyewa/ktpFrame";
 import { DatePicker } from "@/components/form-controller/date-picker";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -94,23 +96,47 @@ export function AssignTenantForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [houseId, room, rooms]);
 
-  // No tenants yet: go straight to creating one.
+  // Nobody free to rent a room (none yet, or all already renting): go straight to creating one.
   useEffect(() => {
-    if (!tenant && tenants && tenants.length === 0)
+    if (
+      !tenant &&
+      tenants &&
+      tenants.every((candidate) => (candidate.rooms ?? []).length > 0)
+    )
       form.setValue("mode", "new");
   }, [tenant, tenants, form]);
+
+  const staged = useStagedKtp();
+  const uploadKtp = useKtpUploader();
+  const [uploading, setUploading] = useState(false);
 
   const assign = api.rental.assignToRoom.useMutation({
     onSuccess: () => {
       toast.success("Kamar terisi");
       form.reset(defaults);
+      staged.clear();
       onOpenChange(false);
       void refreshAfter("rental");
     },
     onError: (error) => toast.error(error.message),
   });
 
-  const onSubmit = (values: FormValues) =>
+  const onSubmit = async (values: FormValues) => {
+    // A KTP photo picked for a new tenant is uploaded first; its id is saved with the tenant.
+    let ktpPublicId: string | undefined;
+    if (!tenant && values.mode === "new" && staged.file) {
+      setUploading(true);
+      try {
+        ktpPublicId = await uploadKtp(staged.file);
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Gagal mengunggah foto KTP",
+        );
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
     assign.mutate({
       house_id: values.house_id,
       tenant_id: tenant
@@ -123,12 +149,14 @@ export function AssignTenantForm({
           ? {
               name: values.tenant_name,
               phone: values.tenant_phone || undefined,
+              ktp_public_id: ktpPublicId,
             }
           : undefined,
       move_in: values.move_in,
       move_out: values.move_out,
       monthly_price: values.monthly_price,
     });
+  };
 
   const title = room
     ? `Isi ${room.name}`
@@ -201,10 +229,12 @@ export function AssignTenantForm({
                   control={form.control}
                   name="tenant_id"
                   label="Penyewa"
-                  options={(tenants ?? []).map((candidate) => ({
-                    id: candidate.id,
-                    name: `${candidate.name || "Tanpa nama"}${candidate.phone ? ` · ${candidate.phone}` : ""}`,
-                  }))}
+                  options={(tenants ?? [])
+                    .filter((candidate) => (candidate.rooms ?? []).length === 0)
+                    .map((candidate) => ({
+                      id: candidate.id,
+                      name: `${candidate.name || "Tanpa nama"}${candidate.phone ? ` · ${candidate.phone}` : ""}`,
+                    }))}
                 />
               ) : (
                 <div className="space-y-4">
@@ -226,6 +256,15 @@ export function AssignTenantForm({
                     autoComplete="off"
                     enterKeyHint="next"
                   />
+                  <div>
+                    <Label className="type-label mb-2 block">Foto KTP (opsional)</Label>
+                    <KtpFrame
+                      src={staged.previewUrl}
+                      busy={uploading}
+                      onPick={staged.pick}
+                      onRemove={staged.clear}
+                    />
+                  </div>
                 </div>
               )}
             </>
@@ -256,9 +295,9 @@ export function AssignTenantForm({
             <Button
               type="submit"
               className="w-full"
-              disabled={assign.isPending}
+              disabled={assign.isPending || uploading}
             >
-              {assign.isPending && (
+              {(assign.isPending || uploading) && (
                 <LoaderCircle size={20} className="animate-spin" />
               )}
               Isi kamar

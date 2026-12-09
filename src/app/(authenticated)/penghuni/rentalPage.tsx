@@ -21,15 +21,13 @@ export default async function RentalPage() {
           columns={columns}
           data={data ?? []}
           Editor={RentalEditor}
+          toolbar={<LateFeeSettings />}
         >
-          <div className="flex items-center gap-2">
-            <LateFeeSettings />
-            <RentalForm
-              title="Tambah Penghuni"
-              description="Tambahkan penghuni baru"
-              modeUpdate={false}
-            />
-          </div>
+          <RentalForm
+            title="Tambah Penghuni"
+            description="Tambahkan penghuni baru"
+            modeUpdate={false}
+          />
         </DataTable>
       </div>
     </HydrateClient>
