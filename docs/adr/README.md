@@ -29,6 +29,7 @@ Catatan keputusan bisnis dan teknis Kosthority. Ditulis 2026-12-09 dengan membac
 | [0012](0012-zona-waktu-dan-tanggal.md) | Zona waktu dan tanggal | Claude |
 | [0013](0013-aplikasi-dapat-dipasang-pwa.md) | Aplikasi dapat dipasang (PWA) | Pemilik |
 | [0014](0014-identitas-merek-logo-dan-favicon.md) | Logo dan favicon | Pemilik |
+| [0015](0015-pengingat-tagihan-notifikasi-push.md) | Pengingat tagihan lewat notifikasi push | Claude |
 
 Keputusan paling berdampak yang perlu ditinjau pemilik: **0006** (bulan berjalan ikut ditagih, jatuh tempo =
 tanggal `move_in`), **0008** (alokasi FIFO, utang penyewa yang sudah pindah tetap tampil), **0011** (hapus ditolak

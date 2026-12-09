@@ -119,6 +119,18 @@ export const notes = pgTable("notes", {
     .notNull(),
 });
 
+// One row per device that turned on the daily reminder (ADR 0015). `endpoint` is unique per browser install.
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: serial("id").primaryKey(),
+  user_id: text("user_id"),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+});
+
 export const apartmentsRelations = relations(apartments, ({ many }) => ({
   houses: many(houses),
   expenses: many(expenses),

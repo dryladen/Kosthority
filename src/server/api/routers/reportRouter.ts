@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, lt, lte } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
 import {
   apartments,
@@ -12,114 +12,11 @@ import {
 import { computeArrears } from "@/lib/arrears";
 import { todayJakarta } from "@/lib/dates";
 import { toRupiahNumber } from "@/lib/money";
+import { getPaymentStatus } from "@/server/payment-status";
 
 export const reportRouter = createTRPCRouter({
-  // ADR 0006/0008: every non-cancelled rental, arrears from the single computeArrears function.
-  paymentStatus: authProcedure.query(async ({ ctx }) => {
-    const rawRentals = await ctx.db
-      .select({
-        id: rentals.id,
-        house_id: rentals.house_id,
-        tenant_id: rentals.tenant_id,
-        move_in: rentals.move_in,
-        move_out: rentals.move_out,
-        monthly_price: rentals.monthly_price,
-        status: rentals.status,
-        house_name: houses.name,
-        apartment_name: apartments.name,
-        tenant_name: tenants.name,
-        tenant_phone: tenants.phone,
-      })
-      .from(rentals)
-      .innerJoin(houses, eq(rentals.house_id, houses.id))
-      .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
-      .innerJoin(tenants, eq(rentals.tenant_id, tenants.id))
-      .where(ne(rentals.status, "cancelled"));
-
-    const typedRentals = rawRentals.map((r) => ({
-      id: r.id,
-      house_id: r.house_id,
-      tenant_id: r.tenant_id,
-      move_in: r.move_in,
-      move_out: r.move_out,
-      monthly_price: r.monthly_price,
-      status: r.status,
-      houses: {
-        name: r.house_name,
-        apartments: {
-          name: r.apartment_name,
-        },
-      },
-      tenants: {
-        name: r.tenant_name ?? "",
-        phone: r.tenant_phone ?? "",
-      },
-    }));
-
-    const rentalIds = typedRentals.map((r) => r.id);
-    const rentalPaymentsAll =
-      rentalIds.length > 0
-        ? await ctx.db
-            .select({
-              rental_id: payments.rental_id,
-              amount: payments.amount,
-              for_month: payments.for_month,
-              created_at: payments.created_at,
-            })
-            .from(payments)
-            .where(inArray(payments.rental_id, rentalIds))
-        : [];
-
-    const today = todayJakarta();
-
-    return typedRentals.map((rental) => {
-      const rentalPayments = rentalPaymentsAll.filter(
-        (p) => p.rental_id === rental.id
-      );
-      const monthlyPrice = toRupiahNumber(rental.monthly_price);
-
-      const arrears = computeArrears({
-        moveIn: rental.move_in,
-        moveOut: rental.move_out,
-        monthlyPrice,
-        payments: rentalPayments.map((p) => ({
-          amount: toRupiahNumber(p.amount),
-        })),
-        today,
-      });
-
-      const lastPaymentAt = rentalPayments.reduce<string | null>(
-        (latest, p) => (latest === null || p.created_at > latest ? p.created_at : latest),
-        null
-      );
-
-      return {
-        rental,
-        monthlyPrice,
-        totalPaid: arrears.totalPaid,
-        // Legacy shape kept for existing pages: expected = due so far, balance < 0 means behind.
-        expectedTotal: arrears.totalDue,
-        balance: arrears.totalPaid - arrears.totalDue,
-        totalMonthsRented: arrears.months.filter((m) => m.dueDate < today).length,
-        paidMonths: arrears.months.filter((m) => m.status === "lunas").length,
-        missingMonths: arrears.missingMonths,
-        partialPaymentMonths: arrears.partialPaymentMonths,
-        status:
-          arrears.status === "menunggak"
-            ? ("behind" as const)
-            : arrears.status === "lebih_bayar"
-              ? ("overpaid" as const)
-              : ("current" as const),
-        lastPaymentAt,
-        // New in ADR 0008.
-        outstanding: arrears.outstanding,
-        credit: arrears.credit,
-        lateDays: arrears.lateDays,
-        oldestUnpaidMonth: arrears.oldestUnpaidMonth,
-        arrears,
-      };
-    });
-  }),
+  // ADR 0006/0008. The logic lives in getPaymentStatus so the daily reminder uses the same numbers.
+  paymentStatus: authProcedure.query(({ ctx }) => getPaymentStatus(ctx.db)),
 
   rentalPaymentDetail: authProcedure
     .input(z.string().min(1, "Rental ID is required"))

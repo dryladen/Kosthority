@@ -14,7 +14,7 @@ manifest web yang valid dan situs di HTTPS. Service worker **tidak** wajib untuk
 2. Ikon diturunkan dari logo C (ADR 0014).
 3. Tanpa service worker dan tanpa mode offline untuk saat ini. Data selalu dari server, jadi offline tidak berguna
    untuk pencatatan uang. Bisa ditinjau ulang.
-4. Notifikasi push tidak dipakai.
+4. Notifikasi push tidak dipakai. (Diubah oleh ADR 0015: pengingat tagihan harian lewat push.)
 5. Di iOS pemasangan manual lewat Share > Add to Home Screen (`apple-touch-icon` disediakan).
 
 ## Verifikasi
