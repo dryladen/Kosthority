@@ -1,15 +1,10 @@
 "use client";
 import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
-import { ChevronLeft, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+import { LedgerLine, RuleLabel } from "@/components/ledger";
+import { StatusMark } from "@/components/status-mark";
 import { toast } from "@/components/ui/use-toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,180 +13,154 @@ import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { Apartment } from "@/utils/types";
 import ApartmentForm from "../apartmentForm";
 import { api } from "@/trpc/react";
+import { formatNumberId } from "@/lib/money";
 
 type Props = {
-    data: Apartment
+  data: Apartment;
 };
 
-const PageDetails = ({
-    data
-}: Props) => {
-    const [isUpdate, setIsUpdate] = useState(false);
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const router = useRouter();
-    
-    const invalidateAfter = useInvalidateAfter();
-    const deleteMutation = api.apartment.delete.useMutation({
-        onSuccess: () => {
-            toast({
-                title: "Berhasil menghapus data bangunan",
-                variant: "default",
-            });
-            void invalidateAfter("apartment");
-            router.push("/bangunan");
-        },
-        onError: (error) => {
-            toast({
-                title: "Gagal menghapus data bangunan",
-                description: error.message,
-                variant: "destructive",
-            });
-        },
-    });
+// Deleting a building is only offered here, on its own page, never from the list.
+const PageDetails = ({ data }: Props) => {
+  const [isUpdate, setIsUpdate] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const router = useRouter();
 
-    const handleDelete = async () => {
-        try {
-            await deleteMutation.mutateAsync(data.id);
-        } catch (error) {
-            // Error handling is done in onError callback
-        }
-    };
-    
-    return (
-        <div className="flex flex-col gap-4 w-full">
-            <DeleteDialog
-                deleteOpen={deleteOpen}
-                setDeleteOpen={setDeleteOpen}
-                actionFn={handleDelete}
-            />
-            <ApartmentForm
-                data={data}
-                title="Edit Data"
-                description="Ubah data bangunan"
-                modeUpdate={true}
-                isUpdateOpen={isUpdate}
-                setUpdateOpen={setIsUpdate}
-            />
-            <PageHeader
-                title={data.name}
-                kicker={
-                    <Link href="/bangunan" className="hover:underline">
-                        ‹ Bangunan
-                    </Link>
-                }
-            />
-            <div className="hidden items-center gap-2 md:flex md:justify-end md:flex-grow">
-                <Button onClick={() => setIsUpdate(true)} type="submit" size="sm">
-                    Edit Data
-                </Button>
-                <Button
-                    variant="destructive"
-                    size="sm"
-                    type="button"
-                    disabled={deleteMutation.isPending}
-                    onClick={() => setDeleteOpen(true)}
-                >
-                    {deleteMutation.isPending ? "Menghapus..." : "Hapus"}
-                </Button>
-            </div>
-            <div className="flex flex-col gap-4">
-                <div className="grid gap-4 md:col-span-2 lg:col-span-1">
-                    <Card className="h-fit">
-                        <CardHeader>
-                            <CardTitle>Detail Bangunan</CardTitle>
-                            <CardDescription>
+  const { data: rooms, isLoading: roomsLoading } = api.room.getByApartmentId.useQuery(data.id);
 
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-2">
-                            <div className="flex flex-col gap-2">
-                                <div>
-                                    <span className="font-medium">Nama:</span> {data.name}
-                                </div>
-                                <div>
-                                    <span className="font-medium">Alamat:</span> {data.address}
-                                </div>
-                                <div>
-                                    <span className="font-medium">Deskripsi:</span> {data.description || "-"}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-medium">Nomor Listrik:</span> {data.electric_number || "-"}
-                                    {data.electric_number && (
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant="ghost"
-                                            className="h-5 w-5"
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(data.electric_number!);
-                                                toast({ title: "Nomor Listrik disalin ke clipboard" });
-                                            }}
-                                        >
-                                            <Copy className="h-4 w-4" />
-                                            <span className="sr-only">Copy Nomor Listrik</span>
-                                        </Button>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-medium">Nomor Air:</span> {data.water_number || "-"}
-                                    {data.water_number && (
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant="ghost"
-                                            className="h-5 w-5"
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(data.water_number!);
-                                                toast({ title: "Nomor Air disalin ke clipboard" });
-                                            }}
-                                        >
-                                            <Copy className="h-4 w-4" />
-                                            <span className="sr-only">Copy Nomor Air</span>
-                                        </Button>
-                                    )}
-                                </div>
-                                <div>
-                                    <span className="font-medium">Jumlah Kamar:</span> 12
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <div className="grid grid-cols-1  gap-4">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Status</CardTitle>
-                            </CardHeader>
-                            <CardContent>
+  const invalidateAfter = useInvalidateAfter();
+  const deleteMutation = api.apartment.delete.useMutation({
+    onSuccess: () => {
+      toast({ title: "Berhasil menghapus data bangunan", variant: "default" });
+      void invalidateAfter("apartment");
+      router.push("/bangunan");
+    },
+    onError: (error) => {
+      toast({
+        title: "Gagal menghapus data bangunan",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>List Kamar</CardTitle>
-                            </CardHeader>
-                            <CardContent>
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync(data.id);
+    } catch {
+      // The error is shown by onError above.
+    }
+  };
 
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 md:hidden">
-                <Button onClick={() => setIsUpdate(true)} type="submit" size="sm">
-                    Edit Data
-                </Button>
-                <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    disabled={isUpdate || deleteMutation.isPending}
-                    onClick={() => setDeleteOpen(true)}
-                >
-                    {deleteMutation.isPending ? "Menghapus..." : "Hapus"}
-                </Button>
-            </div>
-        </div>
+  const copyable = (label: string, value: string | null | undefined) =>
+    value ? (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="type-amount">{value}</span>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7"
+          onClick={() => {
+            void navigator.clipboard.writeText(value);
+            toast({ title: `${label} disalin ke clipboard` });
+          }}
+        >
+          <Copy className="h-4 w-4" />
+          <span className="sr-only">Salin {label}</span>
+        </Button>
+      </span>
+    ) : (
+      "-"
     );
+
+  const actions = (
+    <>
+      <Button variant="outline" size="sm" type="button" onClick={() => setIsUpdate(true)}>
+        Edit
+      </Button>
+      <Button
+        variant="destructive"
+        size="sm"
+        type="button"
+        disabled={deleteMutation.isPending}
+        onClick={() => setDeleteOpen(true)}
+      >
+        {deleteMutation.isPending ? "Menghapus..." : "Hapus"}
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="flex w-full flex-col">
+      <DeleteDialog
+        deleteOpen={deleteOpen}
+        setDeleteOpen={setDeleteOpen}
+        actionFn={handleDelete}
+      />
+      <ApartmentForm
+        data={data}
+        title="Edit Data"
+        description="Ubah data bangunan"
+        modeUpdate={true}
+        isUpdateOpen={isUpdate}
+        setUpdateOpen={setIsUpdate}
+      />
+      <PageHeader
+        title={data.name}
+        kicker={
+          <Link href="/bangunan" className="hover:underline">
+            ‹ Bangunan
+          </Link>
+        }
+        actions={<div className="hidden items-center gap-2 md:flex">{actions}</div>}
+      />
+
+      <section>
+        <RuleLabel>Detail</RuleLabel>
+        <LedgerLine label="Alamat" value={data.address || "-"} plain />
+        <LedgerLine label="Deskripsi" value={data.description || "-"} plain />
+        <LedgerLine label="Nomor Listrik" value={copyable("Nomor Listrik", data.electric_number)} plain />
+        <LedgerLine label="Nomor Air" value={copyable("Nomor Air", data.water_number)} plain />
+      </section>
+
+      <section>
+        <RuleLabel>Kamar · {roomsLoading ? "…" : (rooms?.length ?? 0)}</RuleLabel>
+        {roomsLoading ? (
+          <p className="type-caption py-3 text-muted-foreground">Memuat kamar...</p>
+        ) : !rooms || rooms.length === 0 ? (
+          <div className="py-4">
+            <p className="type-caption text-muted-foreground">Belum ada kamar di bangunan ini.</p>
+            <Button asChild variant="outline" size="sm" className="mt-3">
+              <Link href="/kamar">Tambah kamar</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul>
+            {rooms.map((room) => (
+              <li key={room.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="type-body truncate font-semibold">{room.name}</p>
+                  <p className="type-caption text-muted-foreground">
+                    <span className="num">{formatNumberId(room.price)}</span> per bulan
+                  </p>
+                </div>
+                {room.status === "occupied" ? (
+                  <StatusMark tone="paid">Terisi</StatusMark>
+                ) : room.status === "maintenance" ? (
+                  <StatusMark tone="maint">Perawatan</StatusMark>
+                ) : (
+                  <StatusMark tone="neutral">Kosong</StatusMark>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Phone: the same actions, within thumb reach at the bottom. */}
+      <div className="flex gap-3 pt-6 md:hidden [&>*]:flex-1">{actions}</div>
+    </div>
+  );
 };
 
 export default PageDetails;

@@ -9,7 +9,12 @@ export default async function ApartmentPage() {
   return (
     <HydrateClient>
       <div className="space-y-4">
-        <DataTable title="Bangunan" columns={columns} data={data ?? []}>
+        <DataTable
+          title="Bangunan"
+          columns={columns}
+          data={data ?? []}
+          rowLink={{ base: "/bangunan" }}
+        >
           <ApartmentForm 
             title="Tambah Data" 
             description="Tambahkan bangunan baru"

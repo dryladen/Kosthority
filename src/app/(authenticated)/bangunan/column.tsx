@@ -1,7 +1,6 @@
 "use client";
 
 import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
-import { ActionColumn } from "./actionColumn";
 import { Apartment } from "@/utils/types";
 
 // This type is used to define the shape of our data.
@@ -48,12 +47,6 @@ export const columns: ColumnDef<Apartment>[] = [
         day: "numeric",
       });
       return <span>{formattedDate}</span>;
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      return <ActionColumn row={row} />;
     },
   },
 ];
