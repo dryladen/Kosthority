@@ -1,10 +1,13 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AddButton } from "@/components/add-button";
+import { LoaderCircle } from "lucide-react";
+import { FormActions } from "@/components/form-actions";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
-import { LoaderCircle, PlusCircle } from "lucide-react";
+
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
@@ -132,7 +135,7 @@ const ApartmentForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
             <Input
               control={form.control}
               name="name"
@@ -182,23 +185,20 @@ const ApartmentForm = ({
               required={false}
               placeholder="Masukan link Google Maps"
             />
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
-              {loading && <LoaderCircle size={24} className="animate-spin" />}
-              Simpan
-            </Button>
+            <FormActions>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={loading}
+              >
+                {loading && <LoaderCircle size={24} className="animate-spin" />}
+                Simpan
+              </Button>
+            </FormActions>
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && (
-        <Button type="button" onClick={handleButtonClick}>
-          <PlusCircle className="mr-2" size={16} />
-          <span className="sr-only sm:not-sr-only">Tambah data</span>
-        </Button>
-      )}
+      {!modeUpdate && <AddButton label="Tambah bangunan" onClick={handleButtonClick} />}
     </>
   );
 };

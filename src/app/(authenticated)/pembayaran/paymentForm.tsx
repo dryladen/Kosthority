@@ -1,10 +1,14 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AddButton } from "@/components/add-button";
+import { LoaderCircle } from "lucide-react";
+import { FormActions } from "@/components/form-actions";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
-import { LoaderCircle, PlusCircle } from "lucide-react";
+
 import { useState, useEffect } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
@@ -66,9 +70,10 @@ const PaymentForm = ({
     }
   }, [preSelectedRentalId, autoOpen, modeUpdate]);
 
-  // Auto-fill amount when preSelectedRentalId is available
+  // Pre-fill the amount from the chosen rental, but never over something the owner already typed: the rentals query
+  // refetches on window focus and after every change, and that used to reset a partial payment to the full price.
   useEffect(() => {
-    if (preSelectedRentalId && rentals && !modeUpdate) {
+    if (preSelectedRentalId && rentals && !modeUpdate && !form.getFieldState("amount").isDirty) {
       const rental = rentals.find(r => r.id === parseInt(preSelectedRentalId));
       if (rental) {
         form.setValue("amount", rental.monthly_price);
@@ -174,40 +179,42 @@ const PaymentForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
             <FormField
               control={form.control}
               name="rental_id"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Kontrak Sewa</FormLabel>
-                  <FormControl>
-                    <select
-                      {...field}
-                      disabled={rentalsLoading || modeUpdate}
-                      onChange={(e) => {
-                        const rentalId = Number(e.target.value);
-                        field.onChange(rentalId); // Convert to number for form
-                        handleRentalChange(rentalId);
-                      }}
-                      value={field.value || ""} // Ensure controlled input
-                      className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <option value="">{rentalsLoading ? "Memuat..." : "Pilih kontrak sewa"}</option>
+                  <Select
+                    value={field.value ? String(field.value) : ""}
+                    onValueChange={(value) => {
+                      const rentalId = Number(value);
+                      field.onChange(rentalId);
+                      handleRentalChange(rentalId);
+                    }}
+                    disabled={rentalsLoading || modeUpdate}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={rentalsLoading ? "Memuat..." : "Pilih kontrak sewa"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
                       {rentals?.map((rental) => (
-                        <option key={rental.id} value={rental.id}>
+                        <SelectItem key={rental.id} value={String(rental.id)}>
                           {rental.tenants?.name} - {rental.houses?.apartments?.name} {rental.houses?.name}
-                        </option>
+                        </SelectItem>
                       ))}
-                    </select>
-                  </FormControl>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
             
             {selectedRental && (
-              <div className="border-l-4 border-rule pl-3">
+              <div className="rounded-md border border-border bg-secondary p-3">
                 <p className="type-label">Penyewa</p>
                 <p className="type-body font-semibold">{selectedRental.tenants?.name}</p>
                 <p className="type-caption text-muted-foreground">
@@ -218,14 +225,14 @@ const PaymentForm = ({
             )}
 
             {!selectedRentalId && (
-              <p className="type-caption border-l-4 border-rule pl-3 text-muted-foreground">
+              <p className="type-caption rounded-md border border-border bg-secondary p-3 text-muted-foreground">
                 Pilih kontrak sewa dulu untuk melanjutkan.
               </p>
             )}
 
             {/* Payments already recorded for this month: the new amount is added on top. */}
             {!modeUpdate && existingPaymentsForMonth.length > 0 && selectedMonth && (
-              <div className="border-l-4 border-maint pl-3">
+              <div className="rounded-md border border-maint/40 bg-maint/10 p-3">
                 <p className="type-label !text-maint">Sudah ada pembayaran bulan ini</p>
                 <ul className="type-caption mt-1 space-y-0.5">
                   {existingPaymentsForMonth.map((payment, index) => (
@@ -279,28 +286,20 @@ const PaymentForm = ({
               disabled={!selectedRentalId}
             />
             
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading || !selectedRentalId}
-            >
-              {loading && <LoaderCircle size={24} className="animate-spin" />}
-              {modeUpdate ? "Update" : "Catat Pembayaran"}
-            </Button>
+            <FormActions>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={loading || !selectedRentalId}
+              >
+                {loading && <LoaderCircle size={24} className="animate-spin" />}
+                {modeUpdate ? "Update" : "Catat Pembayaran"}
+              </Button>
+            </FormActions>
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && (
-        <Button type="button" onClick={handleButtonClick}>
-          <PlusCircle size={16} />
-          <span className="hidden sm:flex">
-            {preSelectedRentalId 
-              ? `Catat Pembayaran untuk ${rentals?.find(r => r.id === parseInt(preSelectedRentalId))?.tenants?.name || 'Penyewa'}`
-              : "Catat Pembayaran"
-            }
-          </span>
-        </Button>
-      )}
+      {!modeUpdate && <AddButton label={preSelectedRentalId ? `Catat pembayaran untuk ${rentals?.find((r) => r.id === parseInt(preSelectedRentalId))?.tenants?.name || "penyewa"}` : "Catat pembayaran"} onClick={handleButtonClick} />}
     </>
   );
 };

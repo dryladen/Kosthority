@@ -1,11 +1,14 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AddButton } from "@/components/add-button";
+import { FormActions } from "@/components/form-actions";
+import { LoaderCircle } from "lucide-react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
 import SelectBox from "@/components/form-controller/selectionBox";
-import { LoaderCircle, PlusCircle, NotebookText } from "lucide-react";
+
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
@@ -149,7 +152,7 @@ const NoteForm = ({
                 description={description}
             >
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
                         <Input
                             control={form.control}
                             name="title"
@@ -194,34 +197,21 @@ const NoteForm = ({
                             options={apartmentOptions}
                         />
 
-                        <div className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => handleOpenChange(false)}
-                                className="flex-1"
-                            >
-                                Batal
-                            </Button>
-                            <Button
+                        <FormActions>
+<Button
                                 type="submit"
                                 disabled={loading}
-                                className="flex-1"
+                                className="w-full"
                             >
                                 {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                                 {modeUpdate ? "Perbarui" : "Simpan"}
                             </Button>
-                        </div>
+                        </FormActions>
                     </form>
                 </Form>
             </ResponsiveDialog>
 
-            {!modeUpdate && (
-                <Button onClick={handleButtonClick} className="gap-2">
-                    <PlusCircle size={16} />
-                    Tambah Catatan
-                </Button>
-            )}
+            {!modeUpdate && <AddButton label="Tambah catatan" onClick={handleButtonClick} />}
         </>
     );
 };

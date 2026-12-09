@@ -1,10 +1,13 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AddButton } from "@/components/add-button";
+import { LoaderCircle } from "lucide-react";
+import { FormActions } from "@/components/form-actions";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
-import { LoaderCircle, PlusCircle } from "lucide-react";
+
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
@@ -54,8 +57,8 @@ const RentalForm = ({
       id: data?.id || undefined,
       house_id: data?.house_id || "",
       tenant_id: data?.tenant_id || "",
-      move_in: data?.move_in ? new Date(data.move_in).toISOString().split('T')[0] : "",
-      move_out: data?.move_out ? new Date(data.move_out).toISOString().split('T')[0] : "",
+      move_in: data?.move_in ? data.move_in.slice(0, 10) : "",
+      move_out: data?.move_out ? data.move_out.slice(0, 10) : "",
       monthly_price: data?.monthly_price || "",
       status: data?.status || "active",
       note: data?.note || "",
@@ -136,7 +139,7 @@ const RentalForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <SelectBox
                 control={form.control}
@@ -208,29 +211,26 @@ const RentalForm = ({
               type="text"
               required={false}
             />
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <LoaderCircle size={16} className="animate-spin" />
-                  {modeUpdate ? "Memperbarui..." : "Menyimpan..."}
-                </>
-              ) : (
-                modeUpdate ? "Perbarui Data" : "Simpan Data"
-              )}
-            </Button>
+            <FormActions>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle size={16} className="animate-spin" />
+                    {modeUpdate ? "Memperbarui..." : "Menyimpan..."}
+                  </>
+                ) : (
+                  modeUpdate ? "Perbarui Data" : "Simpan Data"
+                )}
+              </Button>
+            </FormActions>
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && (
-        <Button type="button" onClick={handleButtonClick}>
-          <PlusCircle size={16} />
-          <span className="sr-only sm:not-sr-only">Tambah data</span>
-        </Button>
-      )}
+      {!modeUpdate && <AddButton label="Buat sewa" onClick={handleButtonClick} />}
     </>
   );
 };

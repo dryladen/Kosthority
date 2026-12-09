@@ -1,10 +1,14 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AddButton } from "@/components/add-button";
+import { LoaderCircle } from "lucide-react";
+import { FormActions } from "@/components/form-actions";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
-import { LoaderCircle, PlusCircle } from "lucide-react";
+
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
@@ -21,6 +25,10 @@ type Props = {
   modeUpdate: boolean;
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Create mode only: let a parent (the add menu) own open/closed and hide the built-in add button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 };
 
 const RoomForm = ({
@@ -30,8 +38,16 @@ const RoomForm = ({
   modeUpdate,
   isUpdateOpen,
   setUpdateOpen,
+  open,
+  onOpenChange,
+  hideTrigger,
 }: Props) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open ?? internalOpen;
+  const setIsOpen: React.Dispatch<React.SetStateAction<boolean>> = (value) => {
+    const next = typeof value === "function" ? value(isOpen) : value;
+    (onOpenChange ?? setInternalOpen)(next);
+  };
   const [loading, setLoading] = useState(false);
   // ADR 0005: occupied follows active rentals, so it is never picked by hand.
   const isOccupied = modeUpdate && data?.status === "occupied";
@@ -129,7 +145,7 @@ const RoomForm = ({
         description={description}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
             <Input
               control={form.control}
               name="name"
@@ -143,19 +159,20 @@ const RoomForm = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Status</FormLabel>
-                    <FormControl>
-                      <select
-                        {...field}
-                        disabled={isOccupied}
-                        className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <option value="available">Kosong</option>
+                    <Select value={field.value} onValueChange={field.onChange} disabled={isOccupied}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="available">Kosong</SelectItem>
                         {isOccupied && (
-                          <option value="occupied">Terisi (mengikuti sewa aktif)</option>
+                          <SelectItem value="occupied">Terisi (mengikuti sewa aktif)</SelectItem>
                         )}
-                        <option value="maintenance">Perawatan</option>
-                      </select>
-                    </FormControl>
+                        <SelectItem value="maintenance">Perawatan</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -176,41 +193,42 @@ const RoomForm = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Bangunan</FormLabel>
-                  <FormControl>
-                    <select
-                      {...field}
-                      disabled={apartmentsLoading}
-                      className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <option value="">{apartmentsLoading ? "Memuat..." : "Pilih bangunan"}</option>
+                  <Select
+                    value={field.value || ""}
+                    onValueChange={field.onChange}
+                    disabled={apartmentsLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={apartmentsLoading ? "Memuat..." : "Pilih bangunan"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
                       {apartments?.map((apartment) => (
-                        <option key={apartment.id} value={apartment.id}>
+                        <SelectItem key={apartment.id} value={apartment.id}>
                           {apartment.name}
-                        </option>
+                        </SelectItem>
                       ))}
-                    </select>
-                  </FormControl>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
-              {loading && <LoaderCircle size={24} className="animate-spin" />}
-              Simpan
-            </Button>
+            <FormActions>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={loading}
+              >
+                {loading && <LoaderCircle size={24} className="animate-spin" />}
+                Simpan
+              </Button>
+            </FormActions>
           </form>
         </Form>
       </ResponsiveDialog>
-      {!modeUpdate && (
-        <Button type="button" onClick={handleButtonClick}>
-          <PlusCircle size={16} />
-          <span className="sr-only sm:not-sr-only">Tambah data</span>
-        </Button>
-      )}
+      {!modeUpdate && !hideTrigger && <AddButton label="Tambah kamar" onClick={handleButtonClick} />}
     </>
   );
 };
