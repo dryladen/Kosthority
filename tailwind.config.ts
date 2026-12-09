@@ -27,6 +27,7 @@ const config = {
   			overdue: 'hsl(var(--overdue))',
   			maint: 'hsl(var(--maint))',
   			border: 'hsl(var(--border))',
+  			field: 'hsl(var(--field))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
   			background: 'hsl(var(--background))',

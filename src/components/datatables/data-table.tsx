@@ -60,6 +60,8 @@ interface DataTableProps<TData extends RowData, TValue> {
   tabs?: PageTab[];
   searchPlaceholder?: string;
   filters?: TableFilter[];
+  /** Extra control in the search row (e.g. a settings button for the list), kept out of the crowded page header. */
+  toolbar?: React.ReactNode;
   /**
    * Makes a whole row (a table row on desktop, a card on mobile) open `${base}/${row[idKey]}`, so no per-row menu is
    * needed. Plain data on purpose: a server page cannot pass a function to this client component.
@@ -89,6 +91,7 @@ export function DataTable<TData extends RowData, TValue>({
   tabs,
   searchPlaceholder,
   filters,
+  toolbar,
   rowLink,
   Editor,
 }: DataTableProps<TData, TValue>) {
@@ -156,35 +159,38 @@ export function DataTable<TData extends RowData, TValue>({
   const isEmpty = data.length === 0;
   const showPager = table.getPageCount() > 1;
 
-  const filterSelects = (filters ?? []).map((filter) => (
-    <Select
-      key={filter.id}
-      value={
-        (table.getColumn(filter.id)?.getFilterValue() as string | undefined) ??
-        ALL
-      }
-      onValueChange={(value) =>
-        table
-          .getColumn(filter.id)
-          ?.setFilterValue(value === ALL ? undefined : value)
-      }
-    >
-      <SelectTrigger
-        className="h-10 w-auto min-w-28 gap-2"
-        aria-label={filter.label}
+  const renderFilters = (full: boolean) =>
+    (filters ?? []).map((filter) => (
+      <Select
+        key={filter.id}
+        value={
+          (table.getColumn(filter.id)?.getFilterValue() as
+            string | undefined) ?? ALL
+        }
+        onValueChange={(value) =>
+          table
+            .getColumn(filter.id)
+            ?.setFilterValue(value === ALL ? undefined : value)
+        }
       >
-        <SelectValue placeholder={filter.label} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{filter.label}: semua</SelectItem>
-        {filter.options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
+        <SelectTrigger
+          className={cn("h-11 gap-2", full ? "w-full" : "h-10 w-auto min-w-28")}
+          aria-label={filter.label}
+        >
+          <SelectValue placeholder={filter.label} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>
+            Semua {filter.label.toLowerCase()}
           </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  ));
+          {filter.options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ));
 
   return (
     <div>
@@ -215,14 +221,15 @@ export function DataTable<TData extends RowData, TValue>({
               }
               className="min-w-0 flex-1 md:max-w-sm"
             />
-            <div className="hidden md:contents">{filterSelects}</div>
+            <div className="hidden md:contents">{renderFilters(false)}</div>
+            {toolbar && <div className="shrink-0 md:ml-auto">{toolbar}</div>}
           </>
         )}
       </div>
 
       {!isEmpty && (
-        <div className="flex flex-wrap gap-2 pt-2 md:hidden">
-          {filterSelects}
+        <div className="grid grid-cols-2 gap-2 pt-3 md:hidden [&>*:last-child:nth-child(odd)]:col-span-2">
+          {renderFilters(true)}
           <Select
             value={sortValue}
             onValueChange={(value) => {
@@ -231,10 +238,7 @@ export function DataTable<TData extends RowData, TValue>({
               setSorting([{ id, desc: dir === "desc" }]);
             }}
           >
-            <SelectTrigger
-              className="h-10 w-auto min-w-28 gap-2"
-              aria-label="Urutkan"
-            >
+            <SelectTrigger className="h-11 w-full gap-2" aria-label="Urutkan">
               <SelectValue placeholder="Urutkan" />
             </SelectTrigger>
             <SelectContent>
@@ -389,7 +393,7 @@ export function DataTable<TData extends RowData, TValue>({
       </div>
 
       {/* Mobile ledger list */}
-      <ul className={cn("mt-2 md:hidden", isEmpty && "hidden")}>
+      <ul className={cn("mt-3 space-y-3 md:hidden", isEmpty && "hidden")}>
         {rows.length ? (
           rows.map((row) => {
             const cells = row
@@ -421,21 +425,15 @@ export function DataTable<TData extends RowData, TValue>({
                     </div>
                   )}
                 </div>
-                <dl className="mt-2 space-y-1.5">
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3">
                   {rest.map((cell) => {
                     const header = cell.column.columnDef.header;
                     const label =
                       typeof header === "string" ? header : cell.column.id;
                     return (
-                      <div
-                        key={cell.id}
-                        className="type-caption flex items-baseline gap-2"
-                      >
-                        <dt className="shrink-0 text-muted-foreground">
-                          {label}
-                        </dt>
-                        <span className="leader" aria-hidden="true" />
-                        <dd className="min-w-0 text-right">
+                      <div key={cell.id} className="min-w-0">
+                        <dt className="type-label">{label}</dt>
+                        <dd className="type-caption mt-0.5 min-w-0 break-words text-foreground">
                           {flexRender(
                             cell.column.columnDef.cell,
                             cell.getContext(),
@@ -451,7 +449,7 @@ export function DataTable<TData extends RowData, TValue>({
               <li key={row.id}>
                 <Link
                   href={href}
-                  className="-mx-3 block rounded-xl px-3 py-4 active:bg-accent/60"
+                  className="block rounded-2xl border border-border bg-card p-4 active:bg-accent/60"
                 >
                   {body}
                 </Link>
@@ -476,13 +474,16 @@ export function DataTable<TData extends RowData, TValue>({
                       openEditor(row.original);
                     }
                   }}
-                  className="-mx-3 block cursor-pointer rounded-xl px-3 py-4 active:bg-accent/60"
+                  className="block cursor-pointer rounded-2xl border border-border bg-card p-4 active:bg-accent/60"
                 >
                   {body}
                 </div>
               </li>
             ) : (
-              <li key={row.id} className="py-4">
+              <li
+                key={row.id}
+                className="rounded-2xl border border-border bg-card p-4"
+              >
                 {body}
               </li>
             );

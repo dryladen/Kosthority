@@ -41,7 +41,7 @@ export function DatePicker<T extends FieldValues>({ control, name, label, placeh
                   <button
                     type="button"
                     className={cn(
-                      "flex min-h-12 w-full items-center justify-between gap-2 rounded-xl bg-secondary px-4 text-left text-sm data-[state=open]:ring-2 data-[state=open]:ring-primary/30",
+                      "flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-field bg-background px-4 text-left text-sm hover:border-primary/40 data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/20",
                       !selected && "text-muted-foreground",
                     )}
                   >

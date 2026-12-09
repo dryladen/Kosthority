@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 
 type Props = {
   deleteOpen: boolean;
@@ -22,20 +23,20 @@ const DeleteDialog = ({ deleteOpen, setDeleteOpen, actionFn }: Props) => {
     <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Ingin menghapus item ini ?</AlertDialogTitle>
+          <AlertDialogTitle>Hapus data ini?</AlertDialogTitle>
           <AlertDialogDescription>
             Aksi ini tidak dapat diurungkan, data akan dihapus permanen.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="flex">
-          <AlertDialogCancel>Tidak</AlertDialogCancel>
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel>Batal</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-overdue/100"
+            className={buttonVariants({ variant: "destructive" })}
             onClick={() => {
               actionFn();
             }}
           >
-            Iya
+            Hapus
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

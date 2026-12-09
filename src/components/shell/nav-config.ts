@@ -63,3 +63,9 @@ export function groupLabelFor(pathname: string): string {
   }
   return "Kosthority";
 }
+
+/** The two pages of the billing section. Every page of the section shows both, so the tabs never disappear. */
+export const BILLING_TABS = [
+  { label: "Tagihan", href: "/laporan" },
+  { label: "Riwayat", href: "/pembayaran" },
+];

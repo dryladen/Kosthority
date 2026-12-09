@@ -7,17 +7,16 @@ import { cn } from "@/lib/utils";
 /** Same footprint as PageHeader: kicker, title, heavy rule underneath. */
 function HeaderSkeleton({ tabs = 0 }: { tabs?: number }) {
   return (
-    <div
-      className={`-mx-4 mb-1 rounded-b-3xl bg-accent px-4 pt-4 md:mx-0 md:mt-6 md:rounded-2xl md:px-6 md:pt-5 ${
-        tabs > 0 ? "pb-0" : "pb-4 md:pb-5"
-      }`}
-    >
+    <div className="-mx-4 mb-1 rounded-b-3xl bg-accent px-4 pb-4 pt-4 md:mx-0 md:mt-6 md:rounded-2xl md:px-6 md:pb-5 md:pt-5">
       <Skeleton className="h-[11px] w-24 bg-background" />
       <Skeleton className="mt-2 h-7 w-40 bg-background md:h-8" />
       {tabs > 0 && (
-        <div className="flex gap-5 pb-3 pt-4">
+        <div className="mt-4 flex gap-1 rounded-full bg-background/60 p-1 md:max-w-md">
           {Array.from({ length: tabs }).map((_, i) => (
-            <Skeleton key={i} className="h-4 w-20 bg-background" />
+            <Skeleton
+              key={i}
+              className="h-10 flex-1 rounded-full bg-background"
+            />
           ))}
         </div>
       )}
@@ -73,13 +72,9 @@ export function HeroListSkeleton({ rows = 4 }: { rows?: number }) {
 export function TotalListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label="Memuat">
-      <HeaderSkeleton tabs={3} />
-      <div className="pt-4">
-        <div className="flex items-baseline justify-between rounded-lg bg-secondary px-3 py-3">
-          <Skeleton className="h-[11px] w-28" />
-          <Skeleton className="h-5 w-28" />
-        </div>
-      </div>
+      <HeaderSkeleton tabs={2} />
+      <Skeleton className="mt-4 h-36 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-12 w-full rounded-full" />
       <RuleLabelSkeleton width="w-40" />
       {Array.from({ length: rows }).map((_, i) => (
         <LedgerRowSkeleton key={i} />
@@ -89,7 +84,13 @@ export function TotalListSkeleton({ rows = 5 }: { rows?: number }) {
 }
 
 /** Kamar, Penghuni, Pembayaran, Penyewa, Bangunan, Pengeluaran, Catatan: search row, then entries. */
-export function TableListSkeleton({ rows = 6, tabs = 0 }: { rows?: number; tabs?: number }) {
+export function TableListSkeleton({
+  rows = 6,
+  tabs = 0,
+}: {
+  rows?: number;
+  tabs?: number;
+}) {
   return (
     <div aria-busy="true" aria-label="Memuat">
       <HeaderSkeleton tabs={tabs} />
@@ -172,7 +173,10 @@ export function ReportSectionsSkeleton() {
               <Skeleton className="h-5 w-24 bg-background" />
             </div>
             {[0, 1, 2].map((line) => (
-              <div key={line} className="flex items-baseline justify-between py-2.5">
+              <div
+                key={line}
+                className="flex items-baseline justify-between py-2.5"
+              >
                 <Skeleton className="h-4 w-32 bg-background" />
                 <Skeleton className="h-4 w-20 bg-background" />
               </div>

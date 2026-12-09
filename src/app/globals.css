@@ -25,6 +25,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 222 30% 93%; /* rule: barely there */
     --input: 225 71% 39%; /* printed-form underline */
+    --field: 222 18% 80%; /* outline of form fields */
     --ring: 225 71% 39%;
     --radius: 0.25rem;
 
@@ -69,6 +70,7 @@
     --destructive-foreground: 220 49% 8%;
     --border: 224 28% 19%;
     --input: 226 100% 74%;
+    --field: 224 16% 32%;
     --ring: 226 100% 74%;
 
     --rule: 224 28% 19%;
