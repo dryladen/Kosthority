@@ -8,8 +8,8 @@ Diadaptasi dari pola checklist 13 butir (repo ai-slop-vs-engineered-ui), disesua
 3. Setiap angka selisih menyebut pembandingnya (bulan lalu, tagihan)?
 4. Rupiah memakai Geist Mono, rata kanan, angka tabular, titik ribuan?
 5. Warna hanya untuk aksen tunggal dan status bermakna?
-6. Tidak ada pil/badge berwarna di setiap baris? Status = kotak centang atau titik + teks?
-7. Tidak ada lingkaran melayang (FAB), kartu membulat besar, bayangan, gradien?
+6. Tidak ada pil/badge berwarna di setiap baris? Status = titik bulat + teks, bukan kotak centang?
+7. Tidak ada lingkaran melayang selain Catat bayar di tab bar, tidak ada kartu membulat besar, bayangan, gradien? Tombol bulat penuh dan hanya satu gaya outline (biru)?
 8. Tidak ada emoji sebagai ikon, tidak ada badge dekoratif?
 9. Setiap tombol berkata kerja yang spesifik?
 10. Seluruh teks Bahasa Indonesia? "Pemasukan" dan "Pengeluaran", bukan "Masuk" dan "Keluar"?
