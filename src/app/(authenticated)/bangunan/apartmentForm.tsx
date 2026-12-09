@@ -3,13 +3,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/form-controller/input";
 import { LoaderCircle, PlusCircle } from "lucide-react";
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { apartmentSchema } from "@/utils/schemas/apartment";
 import { Apartment } from "@/utils/types";
 import { toast } from "sonner";
@@ -31,7 +31,6 @@ const ApartmentForm = ({
   isUpdateOpen,
   setUpdateOpen,
 }: Props) => {
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -55,12 +54,13 @@ const ApartmentForm = ({
     },
   });
 
+  const refreshAfter = useRefreshAfter();
   const updateApartment = api.apartment.update.useMutation({
     onSuccess: () => {
       toast.success("Data berhasil diperbarui");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
+      void refreshAfter("apartment");
       setLoading(false);
     },
     onError: (error) => {
@@ -74,7 +74,7 @@ const ApartmentForm = ({
       toast.success("Data berhasil ditambahkan");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
+      void refreshAfter("apartment");
       setLoading(false);
     },
     onError: (error) => {

@@ -3,13 +3,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/form-controller/input";
 import { LoaderCircle, PlusCircle } from "lucide-react";
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { rentalSchema } from "@/utils/schemas/rental";
 import { Rental } from "@/utils/types";
 import { toast } from "sonner";
@@ -32,7 +32,6 @@ const RentalForm = ({
   isUpdateOpen,
   setUpdateOpen,
 }: Props) => {
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -40,8 +39,6 @@ const RentalForm = ({
   const { data: rooms, isLoading: roomsLoading } = api.room.list.useQuery();
   const { data: tenants, isLoading: tenantsLoading } = api.tenant.list.useQuery();
 
-  // Get utils for cache invalidation
-  const utils = api.useUtils();
 
   const form = useForm<z.infer<typeof rentalSchema>>({
     resolver: zodResolver(rentalSchema),
@@ -65,14 +62,13 @@ const RentalForm = ({
     },
   });
 
+  const refreshAfter = useRefreshAfter();
   const updateRental = api.rental.update.useMutation({
     onSuccess: () => {
       toast.success("Data berhasil diperbarui");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
-      // Invalidate room cache to update room status
-      utils.room.list.invalidate();
+      void refreshAfter("rental");
       setLoading(false);
     },
     onError: (error) => {
@@ -86,9 +82,7 @@ const RentalForm = ({
       toast.success("Data berhasil ditambahkan");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
-      // Invalidate room cache to update room status
-      utils.room.list.invalidate();
+      void refreshAfter("rental");
       setLoading(false);
     },
     onError: (error) => {

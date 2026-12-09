@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { toast } from "sonner";
 import { Payment } from "@/utils/types";
 import PaymentForm from "./paymentForm";
@@ -28,11 +29,11 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
 
+  const refreshAfter = useRefreshAfter();
   const deletePayment = api.payment.delete.useMutation({
     onSuccess: () => {
       toast.success("Data berhasil dihapus");
-      // Refresh halaman untuk update data
-      window.location.reload();
+      void refreshAfter("payment");
     },
     onError: (error) => {
       toast.error(

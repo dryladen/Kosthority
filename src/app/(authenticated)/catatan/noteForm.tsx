@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/form-controller/input";
 import SelectBox from "@/components/form-controller/selectionBox";
 import { LoaderCircle, PlusCircle, NotebookText } from "lucide-react";
@@ -11,6 +10,7 @@ import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { noteSchema, noteCategoryLabels, notePriorityLabels } from "@/utils/schemas/note";
 import { Note } from "@/utils/types";
 import { toast } from "sonner";
@@ -33,7 +33,6 @@ const NoteForm = ({
     isUpdateOpen,
     setUpdateOpen,
 }: Props) => {
-    const router = useRouter();
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -58,15 +57,14 @@ const NoteForm = ({
         }
     });
 
-    const utils = api.useUtils();
 
+    const refreshAfter = useRefreshAfter();
     const updateNote = api.note.update.useMutation({
         onSuccess: () => {
             toast.success("Catatan berhasil diperbarui!");
-            utils.note.list.invalidate();
             form.reset();
             setLoading(false);
-            router.refresh();
+            void refreshAfter("note");
             handleOpenChange(false);
         },
         onError: (error) => {
@@ -78,10 +76,9 @@ const NoteForm = ({
     const createNote = api.note.create.useMutation({
         onSuccess: () => {
             toast.success("Catatan berhasil dibuat!");
-            utils.note.list.invalidate();
             form.reset();
             setLoading(false);
-            router.refresh();
+            void refreshAfter("note");
             setIsOpen(false);
         },
         onError: (error) => {

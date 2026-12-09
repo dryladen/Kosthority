@@ -15,6 +15,7 @@ import { useState } from "react";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 import ConfirmDialog from "@/components/form-controller/confirmDialog";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { toast } from "sonner";
 import { Rental } from "@/utils/types";
 import Link from "next/link";
@@ -31,14 +32,12 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
     const [terminateOpen, setTerminateOpen] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);
     
-    // Get utils for cache invalidation
-    const utils = api.useUtils();    const deleteRental = api.rental.delete.useMutation({
+    const refreshAfter = useRefreshAfter();
+
+    const deleteRental = api.rental.delete.useMutation({
         onSuccess: () => {
             toast.success("Data berhasil dihapus");
-            // Invalidate room cache to update room status
-            utils.room.list.invalidate();
-            // Refresh halaman untuk update data
-            window.location.reload();
+            void refreshAfter("rental");
         },
         onError: (error) => {
             toast.error(
@@ -50,10 +49,7 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
     const terminateRental = api.rental.updateStatus.useMutation({
         onSuccess: () => {
             toast.success("Status sewa berhasil diubah");
-            // Invalidate room cache to update room status
-            utils.room.list.invalidate();
-            // Refresh halaman untuk update data
-            window.location.reload();
+            void refreshAfter("rental");
         },
         onError: (error) => {
             toast.error(
@@ -65,10 +61,7 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
     const cancelRental = api.rental.updateStatus.useMutation({
         onSuccess: () => {
             toast.success("Kontrak sewa berhasil dibatalkan");
-            // Invalidate room cache to update room status
-            utils.room.list.invalidate();
-            // Refresh halaman untuk update data
-            window.location.reload();
+            void refreshAfter("rental");
         },
         onError: (error) => {
             toast.error(

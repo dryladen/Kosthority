@@ -3,17 +3,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/form-controller/input";
 import { LoaderCircle, PlusCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { paymentSchema } from "@/utils/schemas/payment";
 import { Payment } from "@/utils/types";
 import { toast } from "sonner";
 import { currentMonthJakarta } from "@/lib/dates";
+import { formatNumberId, formatRupiah } from "@/lib/money";
 
 type Props = {
   data?: Payment;
@@ -36,7 +37,6 @@ const PaymentForm = ({
   preSelectedRentalId,
   autoOpen,
 }: Props) => {
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -108,12 +108,13 @@ const PaymentForm = ({
     }
   };
 
+  const refreshAfter = useRefreshAfter();
   const updatePayment = api.payment.update.useMutation({
     onSuccess: () => {
       toast.success("Data berhasil diperbarui");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
+      void refreshAfter("payment");
       setLoading(false);
     },
     onError: (error) => {
@@ -127,7 +128,7 @@ const PaymentForm = ({
       toast.success("Pembayaran berhasil dicatat");
       form.reset();
       setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-      router.refresh();
+      void refreshAfter("payment");
       setLoading(false);
     },
     onError: (error) => {
@@ -206,60 +207,43 @@ const PaymentForm = ({
             />
             
             {selectedRental && (
-              <div className="p-3 bg-muted rounded-md text-sm">
-                <p><strong>Penyewa:</strong> {selectedRental.tenants?.name}</p>
-                <p><strong>Kamar:</strong> {selectedRental.houses?.apartments?.name} - {selectedRental.houses?.name}</p>
-                <p><strong>Harga/Bulan:</strong> {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: "IDR",
-                }).format(parseFloat(selectedRental.monthly_price))}</p>
-              </div>
-            )}
-
-            {!selectedRentalId && (
-              <div className="p-3 bg-primary/10 border border-blue-200 rounded-md text-sm">
-                <p className="text-primary">
-                  ℹ️ Silakan pilih kontrak sewa terlebih dahulu untuk melanjutkan
+              <div className="border-l-4 border-rule pl-3">
+                <p className="type-label">Penyewa</p>
+                <p className="type-body font-semibold">{selectedRental.tenants?.name}</p>
+                <p className="type-caption text-muted-foreground">
+                  {selectedRental.houses?.apartments?.name} · {selectedRental.houses?.name} ·{" "}
+                  {formatRupiah(selectedRental.monthly_price)} per bulan
                 </p>
               </div>
             )}
 
-            {/* Warning untuk pembayaran yang sudah ada */}
+            {!selectedRentalId && (
+              <p className="type-caption border-l-4 border-rule pl-3 text-muted-foreground">
+                Pilih kontrak sewa dulu untuk melanjutkan.
+              </p>
+            )}
+
+            {/* Payments already recorded for this month: the new amount is added on top. */}
             {!modeUpdate && existingPaymentsForMonth.length > 0 && selectedMonth && (
-              <div className="p-3 bg-maint/10 border border-orange-200 rounded-md text-sm">
-                <p className="font-medium text-maint mb-2">⚠️ Sudah Ada Pembayaran untuk Bulan Ini</p>
-                <div className="space-y-1 text-maint">
+              <div className="border-l-4 border-maint pl-3">
+                <p className="type-label !text-maint">Sudah ada pembayaran bulan ini</p>
+                <ul className="type-caption mt-1 space-y-0.5">
                   {existingPaymentsForMonth.map((payment, index) => (
-                    <p key={index}>
-                      • {new Intl.NumberFormat("id-ID", {
-                        style: "currency",
-                        currency: "IDR",
-                      }).format(parseFloat(payment.amount))} 
-                      {payment.note ? ` (${payment.note})` : ''}
-                    </p>
+                    <li key={index} className="flex items-baseline gap-2">
+                      <span className="text-muted-foreground">{payment.note || "Pembayaran"}</span>
+                      <span className="leader" aria-hidden="true" />
+                      <span className="type-amount !text-sm">{formatNumberId(payment.amount)}</span>
+                    </li>
                   ))}
-                  <p className="font-medium mt-2">
-                    Total saat ini: {new Intl.NumberFormat("id-ID", {
-                      style: "currency",
-                      currency: "IDR",
-                    }).format(totalExistingAmount)}
-                  </p>
-                  <p className="text-xs mt-1">
-                    {totalExistingAmount >= monthlyPrice 
-                      ? `✅ Sudah lunas (kelebihan: ${new Intl.NumberFormat("id-ID", {
-                          style: "currency",
-                          currency: "IDR",
-                        }).format(totalExistingAmount - monthlyPrice)})`
-                      : `Kurang: ${new Intl.NumberFormat("id-ID", {
-                          style: "currency", 
-                          currency: "IDR",
-                        }).format(monthlyPrice - totalExistingAmount)}`
-                    }
-                  </p>
-                  <p className="text-xs text-maint mt-2">
-                    💡 Pembayaran baru akan ditambahkan ke total pembayaran bulan ini.
-                  </p>
-                </div>
+                </ul>
+                <p className="type-caption mt-1.5 font-semibold">
+                  {totalExistingAmount >= monthlyPrice
+                    ? `Sudah lunas, lebih ${formatRupiah(totalExistingAmount - monthlyPrice)}.`
+                    : `Kurang ${formatRupiah(monthlyPrice - totalExistingAmount)} lagi.`}
+                </p>
+                <p className="type-fine text-muted-foreground">
+                  Pembayaran baru ditambahkan ke total bulan ini.
+                </p>
               </div>
             )}
 

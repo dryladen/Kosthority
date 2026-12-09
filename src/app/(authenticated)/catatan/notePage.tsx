@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import {
     NotebookText,
     Search,
@@ -24,7 +25,6 @@ import { noteCategoryLabels, notePriorityLabels, notePriorityColors } from "@/ut
 import { Note } from "@/utils/types";
 import NoteForm from "./noteForm";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 
 export default function NotePage() {
@@ -36,19 +36,17 @@ export default function NotePage() {
     const [isDeleteOpen, setDeleteOpen] = useState(false);
     const [noteToDelete, setNoteToDelete] = useState<Note | undefined>(undefined);
 
-    const router = useRouter();
 
     // Get notes data
     const { data: notes, isLoading } = api.note.list.useQuery();
-    const utils = api.useUtils();
 
+    const refreshAfter = useRefreshAfter();
     const deleteNote = api.note.delete.useMutation({
         onSuccess: () => {
             toast.success("Catatan berhasil dihapus!");
-            utils.note.list.invalidate();
             setDeleteOpen(false);
             setNoteToDelete(undefined);
-            router.refresh();
+            void refreshAfter("note");
         },
         onError: (error) => {
             toast.error(`Gagal menghapus catatan: ${error.message}`);

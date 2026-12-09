@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { toast } from "sonner";
 import { Tenant } from "@/utils/types";
 import TenantForm from "./tenantForm";
@@ -27,11 +28,11 @@ export function ActionColumn<TData extends RowData>({ row }: ActionColumnProps<T
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
 
+  const refreshAfter = useRefreshAfter();
   const deleteTenant = api.tenant.delete.useMutation({
     onSuccess: () => {
       toast.success("Data berhasil dihapus");
-      // Refresh halaman untuk update data
-      window.location.reload();
+      void refreshAfter("tenant");
     },
     onError: (error) => {
       toast.error(

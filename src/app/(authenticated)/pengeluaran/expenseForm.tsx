@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/form-controller/input";
 import SelectBox from "@/components/form-controller/selectionBox";
 import { LoaderCircle, PlusCircle, Receipt } from "lucide-react";
@@ -11,6 +10,7 @@ import { useState } from "react";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { z } from "zod";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { expenseSchema, expenseCategoryLabels } from "@/utils/schemas/expense";
 import { Expense } from "@/utils/types";
 import { toast } from "sonner";
@@ -32,7 +32,6 @@ const ExpenseForm = ({
     isUpdateOpen,
     setUpdateOpen,
 }: Props) => {
-    const router = useRouter();
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -67,12 +66,13 @@ const ExpenseForm = ({
 
     const selectedCategory = form.watch("category");
 
+    const refreshAfter = useRefreshAfter();
     const updateExpense = api.expense.update.useMutation({
         onSuccess: () => {
             toast.success("Data berhasil diperbarui");
             form.reset();
             setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-            router.refresh();
+            void refreshAfter("expense");
             setLoading(false);
         },
         onError: (error) => {
@@ -86,7 +86,7 @@ const ExpenseForm = ({
             toast.success("Data berhasil ditambahkan");
             form.reset();
             setUpdateOpen ? setUpdateOpen(false) : setIsOpen(false);
-            router.refresh();
+            void refreshAfter("expense");
             setLoading(false);
         },
         onError: (error) => {

@@ -11,8 +11,8 @@ import {
 import { Edit, ExternalLink, MoreHorizontal, Trash2 } from "lucide-react";
 import ExpenseForm from "./expenseForm";
 import { api } from "@/trpc/react";
+import { useRefreshAfter } from "@/trpc/use-refresh";
 import { Expense } from "@/utils/types";
-import { useRouter } from "next/navigation";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 
 interface ActionColumnProps {
@@ -22,11 +22,11 @@ interface ActionColumnProps {
 export default function ActionColumn({ row }: ActionColumnProps) {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const router = useRouter();
 
+  const refreshAfter = useRefreshAfter();
   const deleteExpense = api.expense.delete.useMutation({
     onSuccess: () => {
-      router.refresh();
+      void refreshAfter("expense");
     },
   });
 

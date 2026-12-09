@@ -13,6 +13,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useInvalidateAfter } from "@/trpc/use-refresh";
 import DeleteDialog from "@/components/form-controller/deleteDialog";
 import { Apartment } from "@/utils/types";
 import ApartmentForm from "../apartmentForm";
@@ -29,12 +30,14 @@ const PageDetails = ({
     const [deleteOpen, setDeleteOpen] = useState(false);
     const router = useRouter();
     
+    const invalidateAfter = useInvalidateAfter();
     const deleteMutation = api.apartment.delete.useMutation({
         onSuccess: () => {
             toast({
                 title: "Berhasil menghapus data bangunan",
                 variant: "default",
             });
+            void invalidateAfter("apartment");
             router.push("/bangunan");
         },
         onError: (error) => {
