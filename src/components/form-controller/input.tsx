@@ -20,8 +20,12 @@ export function Input<TFieldValues extends FieldValues>({
   name,
   label,
 	className,
+  type,
   ...props
 }: Props<TFieldValues>) {
+  // type="number" gives a spinner, changes value on scroll and lets "e" and "-" in. Money and meter readings are
+  // typed as numeric text instead: same digits keyboard, none of that.
+  const isNumber = type === "number";
   return (
     <FormField
       control={control}
@@ -32,6 +36,9 @@ export function Input<TFieldValues extends FieldValues>({
           <FormControl>
             <RawInput
               className={cn(className)}
+              type={isNumber ? "text" : type}
+              inputMode={isNumber ? (props.inputMode ?? "numeric") : props.inputMode}
+              autoComplete={props.autoComplete ?? "off"}
               {...props}
               {...field}
             />

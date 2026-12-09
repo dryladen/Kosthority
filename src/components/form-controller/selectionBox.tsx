@@ -79,7 +79,7 @@ const SelectBox = <TFieldValues extends FieldValues>({
                         <PopoverTrigger asChild>
                             <div
                                 className={
-                                    "flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border px-3 py-1 data-[state=open]:border-ring"
+                                    "flex min-h-12 cursor-pointer items-center justify-between rounded-xl bg-secondary px-4 py-1 data-[state=open]:ring-2 data-[state=open]:ring-primary/30"
                                 }
                             >
                                 <div
@@ -151,7 +151,7 @@ const SelectBox = <TFieldValues extends FieldValues>({
                                         value={searchTerm}
                                         onValueChange={(e) => setSearchTerm(e)}
                                         placeholder="Search..."
-                                        className="h-9"
+                                        className="h-11"
                                     />
                                     {searchTerm && (
                                         <div
