@@ -57,6 +57,16 @@ export function addMonths(ym: string, n: number): string {
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 }
 
+/** Add whole months to a YYYY-MM-DD date, keeping the day where the month is long enough (31 Jan + 1 = 28 Feb). */
+export function addMonthsToDate(ymd: string, n: number): string {
+  const [y, m, d] = ymd.slice(0, 10).split("-").map(Number);
+  const index = y * 12 + (m - 1) + n;
+  const year = Math.floor(index / 12);
+  const month = (index % 12) + 1;
+  const ym = `${year}-${pad(month)}`;
+  return `${ym}-${pad(Math.min(d, daysInMonth(ym)))}`;
+}
+
 /** Number of days in a YYYY-MM month. */
 export function daysInMonth(ym: string): number {
   const [y, m] = ym.split("-").map(Number);

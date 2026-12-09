@@ -4,6 +4,7 @@ import { authProcedure, createTRPCRouter } from "../trpc";
 import { tenants } from "@/db/schema";
 import { Tenant } from "@/utils/types";
 import { tenantSchema } from "@/utils/schemas/tenant";
+import { createUploadSignature, destroyKtp, isKtpPublicId } from "@/server/cloudinary";
 import { assertDeletable, countRentalsForTenant } from "@/server/rules";
 
 export const tenantRouter = createTRPCRouter({
@@ -14,6 +15,7 @@ export const tenantRouter = createTRPCRouter({
         name: tenants.name,
         phone: tenants.phone,
         ktp_address: tenants.ktp_address,
+        ktp_public_id: tenants.ktp_public_id,
         note: tenants.note,
         created_at: tenants.created_at,
         user_id: tenants.user_id,
@@ -31,6 +33,7 @@ export const tenantRouter = createTRPCRouter({
           name: tenants.name,
           phone: tenants.phone,
           ktp_address: tenants.ktp_address,
+        ktp_public_id: tenants.ktp_public_id,
           note: tenants.note,
           created_at: tenants.created_at,
         })
@@ -41,6 +44,31 @@ export const tenantRouter = createTRPCRouter({
       if (!data) throw new Error("Tenant not found");
       return data;
     }),
+
+  ktpUploadSignature: authProcedure.mutation(() => createUploadSignature()),
+
+  setKtp: authProcedure
+    .input(z.object({ id: z.string().min(1), publicId: z.string().refine(isKtpPublicId, "Foto tidak valid") }))
+    .mutation(async ({ ctx, input }) => {
+      const [current] = await ctx.db
+        .select({ ktp: tenants.ktp_public_id })
+        .from(tenants)
+        .where(eq(tenants.id, input.id))
+        .limit(1);
+      if (!current) throw new Error("Penyewa tidak ditemukan");
+      await ctx.db.update(tenants).set({ ktp_public_id: input.publicId }).where(eq(tenants.id, input.id));
+      if (current.ktp && current.ktp !== input.publicId) await destroyKtp(current.ktp).catch(() => undefined);
+    }),
+
+  removeKtp: authProcedure.input(z.string().min(1)).mutation(async ({ ctx, input }) => {
+    const [current] = await ctx.db
+      .select({ ktp: tenants.ktp_public_id })
+      .from(tenants)
+      .where(eq(tenants.id, input))
+      .limit(1);
+    await ctx.db.update(tenants).set({ ktp_public_id: null }).where(eq(tenants.id, input));
+    if (current?.ktp) await destroyKtp(current.ktp).catch(() => undefined);
+  }),
 
   create: authProcedure
     .input(tenantSchema)
@@ -92,6 +120,8 @@ export const tenantRouter = createTRPCRouter({
         .delete(tenants)
         .where(eq(tenants.id, input))
         .returning();
+      const ktp = data[0]?.ktp_public_id;
+      if (ktp) await destroyKtp(ktp).catch(() => undefined);
       return data;
     }),
 });

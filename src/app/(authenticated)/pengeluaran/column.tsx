@@ -4,7 +4,6 @@ import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Expense } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
 import { expenseCategoryLabels } from "@/utils/schemas/expense";
-import ActionColumn from "./actionColumn";
 import { formatRupiah } from "@/lib/money";
 
 export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = [
@@ -116,10 +115,5 @@ export const columns: ColumnDef<Expense & { apartments: { name: string } }>[] = 
       });
       return <div className="text-muted-foreground">{formattedDate}</div>;
     },
-  },
-  {
-    id: "actions",
-    header: "Aksi",
-    cell: ({ row }) => <ActionColumn row={row} />,
   },
 ];

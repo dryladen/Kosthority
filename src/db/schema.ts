@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
+  boolean,
   date,
   integer,
   pgTable,
@@ -43,6 +44,8 @@ export const tenants = pgTable("tenants", {
   name: text("name"),
   phone: text("phone"),
   ktp_address: text("ktp_address"),
+  // Cloudinary public id of the private KTP photo; the image itself is read through api/ktp/[tenantId].
+  ktp_public_id: text("ktp_public_id"),
   note: text("note"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
@@ -63,6 +66,10 @@ export const rentals = pgTable("rentals", {
   monthly_price: text("monthly_price").notNull(),
   status: text("status").default("active").notNull(),
   note: text("note"),
+  // Late fee (ADR 0016): null means "use the app default".
+  late_fee_per_day: text("late_fee_per_day"),
+  late_fee_grace_days: integer("late_fee_grace_days"),
+  late_fee_waived: boolean("late_fee_waived").default(false).notNull(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),
@@ -75,8 +82,34 @@ export const payments = pgTable("payments", {
     .notNull()
     .references(() => rentals.id, { onDelete: "cascade" }),
   amount: text("amount").notNull(),
+  // "rent" settles months; "fee" pays the late fee (ADR 0016).
+  kind: text("kind").default("rent").notNull(),
   note: text("note"),
   for_month: date("for_month", { mode: "string" }).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+});
+
+// Single row (id 1): the late fee defaults for every rental.
+export const appSettings = pgTable("app_settings", {
+  id: integer("id").primaryKey().default(1),
+  late_fee_per_day: text("late_fee_per_day").default("10000").notNull(),
+  late_fee_grace_days: integer("late_fee_grace_days").default(3).notNull(),
+  late_fee_cap_percent: integer("late_fee_cap_percent").default(100).notNull(),
+});
+
+// A tenant's promise to pay later, possibly on a condition ("after the land is sold").
+export const paymentPromises = pgTable("payment_promises", {
+  id: serial("id").primaryKey(),
+  rental_id: integer("rental_id")
+    .notNull()
+    .references(() => rentals.id, { onDelete: "cascade" }),
+  note: text("note").notNull(),
+  amount: text("amount"),
+  review_on: date("review_on", { mode: "string" }).notNull(),
+  freeze_fee: boolean("freeze_fee").default(true).notNull(),
+  status: text("status").default("active").notNull(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),

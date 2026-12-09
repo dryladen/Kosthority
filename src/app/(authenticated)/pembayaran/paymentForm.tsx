@@ -27,6 +27,8 @@ type Props = {
   modeUpdate: boolean;
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Edit mode: secondary actions (delete ...) shown above the save button. */
+  extraActions?: React.ReactNode;
   preSelectedRentalId?: string;
   autoOpen?: boolean;
 };
@@ -38,6 +40,7 @@ const PaymentForm = ({
   modeUpdate,
   isUpdateOpen,
   setUpdateOpen,
+  extraActions,
   preSelectedRentalId,
   autoOpen,
 }: Props) => {
@@ -52,12 +55,14 @@ const PaymentForm = ({
     defaultValues: !modeUpdate ? {
       rental_id: preSelectedRentalId ? parseInt(preSelectedRentalId) : undefined,
       amount: "",
+      kind: "rent" as const,
       note: "",
       for_month: currentMonthJakarta(), // Current month (YYYY-MM, Asia/Jakarta)
     } : {
       id: data?.id || undefined,
       rental_id: data?.rental_id || undefined,
       amount: data?.amount || "", 
+      kind: data?.kind ?? ("rent" as const),
       note: data?.note || "",
       for_month: data?.for_month ? data.for_month.slice(0, 7) : "", // Convert from date to month
     },
@@ -96,8 +101,9 @@ const PaymentForm = ({
   
   // Check if there are existing payments for the selected month
   const existingPaymentsForMonth = existingPayments?.filter(payment => 
-    payment.for_month.startsWith(selectedMonth || "")
+    payment.kind !== "fee" && payment.for_month.startsWith(selectedMonth || "")
   ) || [];
+  const kind = form.watch("kind") ?? "rent";
   
   const totalExistingAmount = existingPaymentsForMonth.reduce((sum, payment) => 
     sum + parseFloat(payment.amount), 0
@@ -151,6 +157,7 @@ const PaymentForm = ({
           id: formData.id ?? undefined,
           rental_id: formData.rental_id,
           amount: formData.amount,
+          kind: formData.kind,
           note: formData.note,
           for_month: formData.for_month, // Send as YYYY-MM, server will convert to YYYY-MM-DD
         });
@@ -158,6 +165,7 @@ const PaymentForm = ({
         await createPayment.mutateAsync({
           rental_id: formData.rental_id,
           amount: formData.amount,
+          kind: formData.kind,
           note: formData.note,
           for_month: formData.for_month, // Send as YYYY-MM, server will convert to YYYY-MM-DD
         });
@@ -224,6 +232,25 @@ const PaymentForm = ({
               </div>
             )}
 
+            {selectedRentalId && (
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Jenis pembayaran">
+                <Button
+                  type="button"
+                  variant={kind === "rent" ? "default" : "outline"}
+                  onClick={() => form.setValue("kind", "rent")}
+                >
+                  Sewa
+                </Button>
+                <Button
+                  type="button"
+                  variant={kind === "fee" ? "default" : "outline"}
+                  onClick={() => form.setValue("kind", "fee")}
+                >
+                  Denda
+                </Button>
+              </div>
+            )}
+
             {!selectedRentalId && (
               <p className="type-caption rounded-md border border-border bg-secondary p-3 text-muted-foreground">
                 Pilih kontrak sewa dulu untuk melanjutkan.
@@ -231,7 +258,7 @@ const PaymentForm = ({
             )}
 
             {/* Payments already recorded for this month: the new amount is added on top. */}
-            {!modeUpdate && existingPaymentsForMonth.length > 0 && selectedMonth && (
+            {!modeUpdate && kind === "rent" && existingPaymentsForMonth.length > 0 && selectedMonth && (
               <div className="rounded-md border border-maint/40 bg-maint/10 p-3">
                 <p className="type-label !text-maint">Sudah ada pembayaran bulan ini</p>
                 <ul className="type-caption mt-1 space-y-0.5">
@@ -285,6 +312,8 @@ const PaymentForm = ({
               required={false}
               disabled={!selectedRentalId}
             />
+            
+            {modeUpdate && extraActions}
             
             <FormActions>
               <Button

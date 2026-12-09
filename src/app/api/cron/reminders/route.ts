@@ -14,7 +14,10 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET belum diatur." }, { status: 500 });
+    return NextResponse.json(
+      { error: "CRON_SECRET belum diatur." },
+      { status: 500 },
+    );
   }
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
@@ -23,7 +26,10 @@ export async function GET(request: Request) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) {
-    return NextResponse.json({ error: "Kunci VAPID belum diatur." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Kunci VAPID belum diatur." },
+      { status: 500 },
+    );
   }
   // The subject is sent to the push services, so it is a site URL by default, never a personal address.
   const subject =
@@ -35,17 +41,25 @@ export async function GET(request: Request) {
 
   const today = todayJakarta();
   const status = await getPaymentStatus(db);
-  const items: ReminderItem[] = status.map((r) => ({
-    name: r.rental.tenants.name,
-    status: r.status,
-    outstanding: r.outstanding,
-    lateDays: r.lateDays,
-    dueToday: r.arrears.months.some((m) => m.dueDate === today && m.paid < m.due),
-  }));
+  // A running promise to pay silences the reminder until its review date (ADR 0016).
+  const items: ReminderItem[] = status
+    .filter((r) => !r.promise || r.promise.review_on <= today)
+    .map((r) => ({
+      name: r.rental.tenants.name,
+      status: r.status,
+      outstanding: r.outstanding,
+      lateDays: r.lateDays,
+      dueToday: r.arrears.months.some(
+        (m) => m.dueDate === today && m.paid < m.due,
+      ),
+    }));
 
   const reminder = buildReminder(items);
   if (!reminder) {
-    return NextResponse.json({ sent: 0, skipped: "Tidak ada tagihan yang perlu diingatkan." });
+    return NextResponse.json({
+      sent: 0,
+      skipped: "Tidak ada tagihan yang perlu diingatkan.",
+    });
   }
 
   const subscriptions = await db.select().from(pushSubscriptions);
@@ -58,24 +72,34 @@ export async function GET(request: Request) {
     subscriptions.map(async (sub) => {
       try {
         await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          {
+            endpoint: sub.endpoint,
+            keys: { p256dh: sub.p256dh, auth: sub.auth },
+          },
           payload,
-          { TTL: 60 * 60 * 12 }
+          { TTL: 60 * 60 * 12 },
         );
         sent += 1;
       } catch (error) {
         const code = (error as { statusCode?: number }).statusCode;
         // 404/410: the device unsubscribed or the app was removed. Forget it.
         if (code === 404 || code === 410) {
-          await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
+          await db
+            .delete(pushSubscriptions)
+            .where(eq(pushSubscriptions.id, sub.id));
           removed += 1;
         } else {
           failed += 1;
           console.error("Push gagal dikirim", code);
         }
       }
-    })
+    }),
   );
 
-  return NextResponse.json({ sent, removed, failed, devices: subscriptions.length });
+  return NextResponse.json({
+    sent,
+    removed,
+    failed,
+    devices: subscriptions.length,
+  });
 }

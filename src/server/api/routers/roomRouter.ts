@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
-import { apartments, houses } from "@/db/schema";
+import { apartments, houses, rentals, tenants } from "@/db/schema";
 import { Room } from "@/utils/types";
 import { bulkRoomSchema, roomSchema } from "@/utils/schemas/room";
 import { buildRoomNames, findNameClashes } from "@/lib/bulk-rooms";
@@ -26,9 +26,13 @@ export const roomRouter = createTRPCRouter({
         apartments: {
           name: apartments.name,
         },
+        // The current tenant: the one with the active lease (a room has at most one, ADR 0004).
+        tenantName: tenants.name,
       })
       .from(houses)
-      .innerJoin(apartments, eq(houses.apartment_id, apartments.id));
+      .innerJoin(apartments, eq(houses.apartment_id, apartments.id))
+      .leftJoin(rentals, and(eq(rentals.house_id, houses.id), eq(rentals.status, "active")))
+      .leftJoin(tenants, eq(rentals.tenant_id, tenants.id));
 
     return rows as unknown as (Room & { apartments: { name: string } })[];
   }),

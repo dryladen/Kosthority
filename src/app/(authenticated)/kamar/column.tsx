@@ -1,10 +1,10 @@
 "use client";
 
 import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
-import { ActionColumn } from "./actionColumn";
 import { Room } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/status-mark";
+import { OccupantCell } from "./occupantCell";
 import { formatRupiah } from "@/lib/money";
 
 // This type is used to define the shape of our data.
@@ -27,6 +27,7 @@ export const columns: ColumnDef<RoomWithApartment>[] = [
   {
     accessorKey: "status",
     header: "Status",
+    filterFn: "equalsString",
     cell: ({ row }) => {
       const status = row.getValue("status") as string;
       if (status === "occupied") return <StatusMark tone="paid">Terisi</StatusMark>;
@@ -42,8 +43,15 @@ export const columns: ColumnDef<RoomWithApartment>[] = [
     },
   },
   {
+    id: "tenantName",
+    header: "Penghuni",
+    accessorFn: (room) => room.tenantName ?? "",
+    cell: ({ row }) => <OccupantCell room={row.original} />,
+  },
+  {
     accessorKey: "apartments.name",
     header: "Bangunan",
+    filterFn: "equalsString",
     cell: ({ row }) => {
       const apartment = row.original.apartments;
       return <span>{apartment?.name || "-"}</span>;
@@ -62,12 +70,6 @@ export const columns: ColumnDef<RoomWithApartment>[] = [
         day: "numeric",
       });
       return <span>{formattedDate}</span>;
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      return <ActionColumn row={row} />;
     },
   },
 ];

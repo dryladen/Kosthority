@@ -16,6 +16,8 @@ import { useRefreshAfter } from "@/trpc/use-refresh";
 import { rentalSchema } from "@/utils/schemas/rental";
 import { Rental } from "@/utils/types";
 import { toast } from "sonner";
+import { DatePicker } from "@/components/form-controller/date-picker";
+import { AssignTenantForm } from "./assignTenantForm";
 import SelectBox from "@/components/form-controller/selectionBox";
 
 type Props = {
@@ -25,15 +27,18 @@ type Props = {
   modeUpdate: boolean;
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Edit mode: secondary actions (delete ...) shown above the save button. */
+  extraActions?: React.ReactNode;
 };
 
-const RentalForm = ({
+const RentalEditForm = ({
   data,
   title,
   description,
   modeUpdate,
   isUpdateOpen,
   setUpdateOpen,
+  extraActions,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -165,18 +170,8 @@ const RentalForm = ({
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                control={form.control}
-                name="move_in"
-                label="Mulai sewa"
-                type="date"
-              />
-              <Input
-                control={form.control}
-                name="move_out"
-                label="Akhir sewa"
-                type="date"
-              />
+              <DatePicker control={form.control} name="move_in" label="Mulai sewa" />
+              <DatePicker control={form.control} name="move_out" label="Akhir sewa" />
             </div>
             <Input
               control={form.control}
@@ -211,6 +206,7 @@ const RentalForm = ({
               type="text"
               required={false}
             />
+            {modeUpdate && extraActions}
             <FormActions>
               <Button
                 type="submit"
@@ -234,5 +230,18 @@ const RentalForm = ({
     </>
   );
 };
+
+// Creating a lease goes through the same form as filling a room, so a new tenant can be added right there.
+function RentalCreate() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <AssignTenantForm open={open} onOpenChange={setOpen} />
+      <AddButton label="Buat sewa" onClick={() => setOpen(true)} />
+    </>
+  );
+}
+
+const RentalForm = (props: Props) => (props.modeUpdate ? <RentalEditForm {...props} /> : <RentalCreate />);
 
 export default RentalForm;

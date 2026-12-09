@@ -24,6 +24,8 @@ type Props = {
   modeUpdate: boolean;
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Edit mode: secondary actions (delete ...) shown above the save button. */
+  extraActions?: React.ReactNode;
 };
 
 const TenantForm = ({
@@ -33,6 +35,7 @@ const TenantForm = ({
   modeUpdate,
   isUpdateOpen,
   setUpdateOpen,
+  extraActions,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -159,6 +162,7 @@ const TenantForm = ({
               type="text"
               required={false}
             />
+            {modeUpdate && extraActions}
             <FormActions>
               <Button
                 type="submit"

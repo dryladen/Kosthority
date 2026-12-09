@@ -2,7 +2,6 @@
 
 import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Tenant } from "@/utils/types";
-import { ActionColumn } from "./actionColumn";
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
@@ -73,12 +72,6 @@ export const columns: ColumnDef<Tenant>[] = [
         day: "numeric",
       });
       return <span>{formattedDate}</span>;
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      return <ActionColumn row={row} />;
     },
   },
 ];

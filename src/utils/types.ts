@@ -14,6 +14,8 @@ export type Room = {
     name: string;
     price: string;
     apartment_id: string;
+    /** Name of the tenant with the active lease, when the room list includes it. */
+    tenantName?: string | null;
 };
 
 export type Tenant = {
@@ -21,6 +23,7 @@ export type Tenant = {
     name: string;
     phone: string;
     ktp_address: string;
+    ktp_public_id?: string | null;
     note?: string;
 };
 
@@ -39,6 +42,7 @@ export type Payment = {
     id: number; // bigint
     rental_id: number; // bigint
     amount: string; // text
+    kind?: 'rent' | 'fee'; // fee = late fee payment (ADR 0016)
     note?: string; // text
     for_month: string; // date
 };

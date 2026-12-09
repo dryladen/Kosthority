@@ -109,3 +109,15 @@ export function computeArrears(input: ArrearsInput): Arrears {
       .map((m) => ({ month: m.month, paid: m.paid, remaining: m.due - m.paid })),
   };
 }
+
+/** The next rent that is still unpaid and falls due within `days` days from today (today included), if any. */
+export function dueSoon(
+  arrears: Arrears,
+  today: string,
+  days: number,
+): { dueDate: string; remaining: number } | null {
+  const month = arrears.months.find(
+    (m) => m.status !== "lunas" && m.dueDate >= today && daysBetween(today, m.dueDate) <= days,
+  );
+  return month ? { dueDate: month.dueDate, remaining: month.due - month.paid } : null;
+}

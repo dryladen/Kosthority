@@ -24,20 +24,31 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader, type PageTab } from "@/components/page-header";
+import type { EditorProps } from "@/components/datatables/editor";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Eye } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+/** A dropdown filter on one column (exact match). Options are plain data so a server page can pass them. */
+export type TableFilter = {
+  id: string;
+  label: string;
+  options: { value: string; label: string }[];
+};
+
+const ALL = "__all";
 
 interface DataTableProps<TData extends RowData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -48,14 +59,21 @@ interface DataTableProps<TData extends RowData, TValue> {
   kicker?: string;
   tabs?: PageTab[];
   searchPlaceholder?: string;
+  filters?: TableFilter[];
   /**
    * Makes a whole row (a table row on desktop, a card on mobile) open `${base}/${row[idKey]}`, so no per-row menu is
    * needed. Plain data on purpose: a server page cannot pass a function to this client component.
    */
   rowLink?: { base: string; idKey?: string };
+  /**
+   * Opens this editor for the row you click (a table row on desktop, a card on mobile), in place of a per-row menu.
+   * Pass the component itself; the table decides when it is open.
+   */
+  Editor?: React.ComponentType<EditorProps<TData>>;
 }
 
-const metaClass = (meta: unknown) => (meta as { className?: string } | undefined)?.className;
+const metaClass = (meta: unknown) =>
+  (meta as { className?: string } | undefined)?.className;
 const isHiddenColumn = (meta: unknown) =>
   (metaClass(meta) ?? "").split(" ").includes("hidden");
 
@@ -70,15 +88,27 @@ export function DataTable<TData extends RowData, TValue>({
   kicker,
   tabs,
   searchPlaceholder,
+  filters,
   rowLink,
+  Editor,
 }: DataTableProps<TData, TValue>) {
   const router = useRouter();
+  const [editing, setEditing] = React.useState<TData | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
+  // A new count per open remounts the editor, so a form never shows a previous draft or stale defaults.
+  const [openCount, setOpenCount] = React.useState(0);
+  const openEditor = (original: TData) => {
+    setEditing(original);
+    setOpenCount((count) => count + 1);
+    setEditOpen(true);
+  };
   const rowHref = rowLink
-    ? (row: TData) => `${rowLink.base}/${String((row as Record<string, unknown>)[rowLink.idKey ?? "id"])}`
+    ? (row: TData) =>
+        `${rowLink.base}/${String((row as Record<string, unknown>)[rowLink.idKey ?? "id"])}`
     : undefined;
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
+    [],
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({});
@@ -100,9 +130,61 @@ export function DataTable<TData extends RowData, TValue>({
   });
 
   const rows = table.getRowModel().rows ?? [];
+  // Phone has no column headers to tap, so sorting is a dropdown there: "Harga ↑" / "Harga ↓".
+  const sortChoices = table
+    .getAllLeafColumns()
+    .filter(
+      (column) =>
+        column.getCanSort() &&
+        typeof column.columnDef.header === "string" &&
+        !isHiddenColumn(column.columnDef.meta),
+    )
+    .flatMap((column) => [
+      {
+        value: `${column.id}:asc`,
+        label: `${column.columnDef.header as string} ↑`,
+      },
+      {
+        value: `${column.id}:desc`,
+        label: `${column.columnDef.header as string} ↓`,
+      },
+    ]);
+  const sortValue = sorting[0]
+    ? `${sorting[0].id}:${sorting[0].desc ? "desc" : "asc"}`
+    : ALL;
   // Nothing to search or page through until there is data; an empty table only offers the add action.
   const isEmpty = data.length === 0;
   const showPager = table.getPageCount() > 1;
+
+  const filterSelects = (filters ?? []).map((filter) => (
+    <Select
+      key={filter.id}
+      value={
+        (table.getColumn(filter.id)?.getFilterValue() as string | undefined) ??
+        ALL
+      }
+      onValueChange={(value) =>
+        table
+          .getColumn(filter.id)
+          ?.setFilterValue(value === ALL ? undefined : value)
+      }
+    >
+      <SelectTrigger
+        className="h-10 w-auto min-w-28 gap-2"
+        aria-label={filter.label}
+      >
+        <SelectValue placeholder={filter.label} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>{filter.label}: semua</SelectItem>
+        {filter.options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ));
 
   return (
     <div>
@@ -117,48 +199,55 @@ export function DataTable<TData extends RowData, TValue>({
 
       <div className={cn("flex items-center gap-2 pt-4", isEmpty && "hidden")}>
         {!isEmpty && (
-        <>
-        <Input
-          aria-label="Cari data"
-          placeholder={`${searchPlaceholder ?? "Cari data"}...`}
-          value={
-            (table
-              .getColumn(`${search ?? "name"}`)
-              ?.getFilterValue() as string) ?? ""
-          }
-          onChange={(event) =>
-            table
-              .getColumn(`${search ?? "name"}`)
-              ?.setFilterValue(event.target.value)
-          }
-          className="min-w-0 flex-1 md:max-w-sm"
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="secondary" className="hidden gap-2 md:ml-auto md:inline-flex">
-              <Eye className="h-4 w-4" />
-              Kolom
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide() && column.id !== "actions")
-              .map((column) => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  className="capitalize"
-                  checked={column.getIsVisible()}
-                  onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                >
-                  {column.id}
-                </DropdownMenuCheckboxItem>
-              ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        </>
+          <>
+            <Input
+              aria-label="Cari data"
+              placeholder={`${searchPlaceholder ?? "Cari data"}...`}
+              value={
+                (table
+                  .getColumn(`${search ?? "name"}`)
+                  ?.getFilterValue() as string) ?? ""
+              }
+              onChange={(event) =>
+                table
+                  .getColumn(`${search ?? "name"}`)
+                  ?.setFilterValue(event.target.value)
+              }
+              className="min-w-0 flex-1 md:max-w-sm"
+            />
+            <div className="hidden md:contents">{filterSelects}</div>
+          </>
         )}
       </div>
+
+      {!isEmpty && (
+        <div className="flex flex-wrap gap-2 pt-2 md:hidden">
+          {filterSelects}
+          <Select
+            value={sortValue}
+            onValueChange={(value) => {
+              if (value === ALL) return setSorting([]);
+              const [id, dir] = value.split(":");
+              setSorting([{ id, desc: dir === "desc" }]);
+            }}
+          >
+            <SelectTrigger
+              className="h-10 w-auto min-w-28 gap-2"
+              aria-label="Urutkan"
+            >
+              <SelectValue placeholder="Urutkan" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Urutan awal</SelectItem>
+              {sortChoices.map((choice) => (
+                <SelectItem key={choice.value} value={choice.value}>
+                  {choice.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {isEmpty && (
         <div className="py-16 text-center">
@@ -180,12 +269,32 @@ export function DataTable<TData extends RowData, TValue>({
                     key={header.id}
                     className={cn(metaClass(header.column.columnDef.meta))}
                   >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
+                    {header.isPlaceholder ? null : header.column.getCanSort() &&
+                      typeof header.column.columnDef.header === "string" ? (
+                      <button
+                        type="button"
+                        className="-mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground"
+                        onClick={header.column.getToggleSortingHandler()}
+                        aria-label={`Urutkan ${String(header.column.columnDef.header)}`}
+                      >
+                        {flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
+                        {header.column.getIsSorted() === "asc" ? (
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        ) : header.column.getIsSorted() === "desc" ? (
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
+                        )}
+                      </button>
+                    ) : (
+                      flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )
+                    )}
                   </TableHead>
                 ))}
               </TableRow>
@@ -195,21 +304,46 @@ export function DataTable<TData extends RowData, TValue>({
             {rows.length ? (
               rows.map((row) => {
                 const href = rowHref?.(row.original);
+                const clickable = Boolean(href || Editor);
                 const cells = row.getVisibleCells();
                 const firstShown = cells.findIndex(
-                  (cell) => !isHiddenColumn(cell.column.columnDef.meta)
+                  (cell) => !isHiddenColumn(cell.column.columnDef.meta),
                 );
                 return (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={cn(href && "cursor-pointer")}
+                    className={cn(clickable && "cursor-pointer")}
+                    tabIndex={Editor && !href ? 0 : undefined}
+                    onKeyDown={
+                      Editor && !href
+                        ? (event) => {
+                            if (
+                              event.key === "Enter" &&
+                              event.target === event.currentTarget
+                            ) {
+                              openEditor(row.original);
+                            }
+                          }
+                        : undefined
+                    }
                     onClick={
-                      href
+                      clickable
                         ? (event) => {
                             // A real link or button inside the row keeps its own behaviour.
-                            if ((event.target as HTMLElement).closest("a,button")) return;
-                            router.push(href);
+                            // Sheets and dialogs opened from a cell are React children of the row but not DOM children: ignore them.
+                            if (
+                              !event.currentTarget.contains(
+                                event.target as Node,
+                              )
+                            )
+                              return;
+                            if (
+                              (event.target as HTMLElement).closest("a,button")
+                            )
+                              return;
+                            if (href) router.push(href);
+                            else openEditor(row.original);
                           }
                         : undefined
                     }
@@ -220,11 +354,20 @@ export function DataTable<TData extends RowData, TValue>({
                         className={cn(metaClass(cell.column.columnDef.meta))}
                       >
                         {href && index === firstShown ? (
-                          <Link href={href} className="font-semibold hover:underline">
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          <Link
+                            href={href}
+                            className="font-semibold hover:underline"
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
                           </Link>
                         ) : (
-                          flexRender(cell.column.columnDef.cell, cell.getContext())
+                          flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )
                         )}
                       </TableCell>
                     ))}
@@ -263,14 +406,17 @@ export function DataTable<TData extends RowData, TValue>({
                     {head &&
                       flexRender(head.column.columnDef.cell, head.getContext())}
                   </div>
-                  {href && (
-                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  {(href || Editor) && (
+                    <ChevronRight
+                      className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   )}
                   {actions && (
                     <div className="-my-1.5 shrink-0">
                       {flexRender(
                         actions.column.columnDef.cell,
-                        actions.getContext()
+                        actions.getContext(),
                       )}
                     </div>
                   )}
@@ -285,12 +431,14 @@ export function DataTable<TData extends RowData, TValue>({
                         key={cell.id}
                         className="type-caption flex items-baseline gap-2"
                       >
-                        <dt className="shrink-0 text-muted-foreground">{label}</dt>
+                        <dt className="shrink-0 text-muted-foreground">
+                          {label}
+                        </dt>
                         <span className="leader" aria-hidden="true" />
                         <dd className="min-w-0 text-right">
                           {flexRender(
                             cell.column.columnDef.cell,
-                            cell.getContext()
+                            cell.getContext(),
                           )}
                         </dd>
                       </div>
@@ -307,6 +455,31 @@ export function DataTable<TData extends RowData, TValue>({
                 >
                   {body}
                 </Link>
+              </li>
+            ) : Editor ? (
+              <li key={row.id}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    // Sheets and dialogs opened from a cell are React children of the row but not DOM children: ignore them.
+                    if (!event.currentTarget.contains(event.target as Node))
+                      return;
+                    if ((event.target as HTMLElement).closest("a,button"))
+                      return;
+                    openEditor(row.original);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openEditor(row.original);
+                    }
+                  }}
+                  className="-mx-3 block cursor-pointer rounded-xl px-3 py-4 active:bg-accent/60"
+                >
+                  {body}
+                </div>
               </li>
             ) : (
               <li key={row.id} className="py-4">
@@ -325,7 +498,8 @@ export function DataTable<TData extends RowData, TValue>({
         <div className="flex items-center justify-end gap-2 py-4">
           <div className="type-fine mr-auto text-muted-foreground md:mr-0">
             <span className="num font-semibold">{rows.length}</span> dari{" "}
-            <span className="num font-semibold">{table.getRowCount()}</span> data
+            <span className="num font-semibold">{table.getRowCount()}</span>{" "}
+            data
           </div>
           {showPager && (
             <>
@@ -348,6 +522,15 @@ export function DataTable<TData extends RowData, TValue>({
             </>
           )}
         </div>
+      )}
+
+      {Editor && editing && (
+        <Editor
+          key={openCount}
+          data={editing}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
       )}
     </div>
   );

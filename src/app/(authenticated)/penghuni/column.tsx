@@ -3,7 +3,6 @@
 import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Rental } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
-import { ActionColumn } from "./actionColumn";
 import { StatusMark } from "@/components/status-mark";
 import { formatRupiah } from "@/lib/money";
 import { todayJakarta } from "@/lib/dates";
@@ -130,12 +129,6 @@ export const columns: ColumnDef<RentalWithRelations>[] = [
       ) : (
         <span className="text-muted-foreground">-</span>
       );
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      return <ActionColumn row={row} />;
     },
   },
 ];

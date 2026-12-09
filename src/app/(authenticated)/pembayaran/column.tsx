@@ -3,7 +3,6 @@
 import { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Payment } from "@/utils/types";
 import { Badge } from "@/components/ui/badge";
-import { ActionColumn } from "./actionColumn";
 
 // This type is used to define the shape of our data.
 type PaymentWithRelations = Payment & { 
@@ -58,7 +57,12 @@ export const columns: ColumnDef<PaymentWithRelations>[] = [
         year: "numeric",
         month: "long",
       });
-      return <span>{formattedMonth}</span>;
+      return (
+        <span>
+          {formattedMonth}
+          {row.original.kind === "fee" ? " · Denda" : ""}
+        </span>
+      );
     },
   },
   {
@@ -124,12 +128,6 @@ export const columns: ColumnDef<PaymentWithRelations>[] = [
         day: "numeric",
       });
       return <span>{formattedDate}</span>;
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      return <ActionColumn row={row} />;
     },
   },
 ];

@@ -70,6 +70,7 @@ export const reportRouter = createTRPCRouter({
         .select({
           id: payments.id,
           amount: payments.amount,
+          kind: payments.kind,
           for_month: payments.for_month,
           note: payments.note,
           created_at: payments.created_at,
@@ -82,9 +83,12 @@ export const reportRouter = createTRPCRouter({
         moveIn: typedRental.move_in,
         moveOut: typedRental.move_out,
         monthlyPrice: toRupiahNumber(typedRental.monthly_price),
-        payments: rentalPayments.map((p) => ({
-          amount: toRupiahNumber(p.amount),
-        })),
+        // Fee payments pay the late fee, not the rent (ADR 0016).
+        payments: rentalPayments
+          .filter((p) => p.kind !== "fee")
+          .map((p) => ({
+            amount: toRupiahNumber(p.amount),
+          })),
         today: todayJakarta(),
       });
 

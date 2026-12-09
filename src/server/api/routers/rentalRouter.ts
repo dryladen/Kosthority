@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments, houses, rentals, tenants } from "@/db/schema";
 import { Rental } from "@/utils/types";
-import { rentalSchema } from "@/utils/schemas/rental";
+import { assignToRoomSchema, rentalSchema } from "@/utils/schemas/rental";
+import { randomUUID } from "node:crypto";
 import {
   assertDeletable,
   assertRoomFreeForRental,
@@ -171,6 +172,40 @@ export const rentalRouter = createTRPCRouter({
 
       return data;
     }),
+
+  // Fill a room in one step: an existing tenant, or a new one created together with the lease. A new tenant and the
+  // lease are written in one batch, so a failed lease never leaves a stray tenant behind.
+  assignToRoom: authProcedure.input(assignToRoomSchema).mutation(async ({ ctx, input }) => {
+    await assertRoomFreeForRental(ctx.db, input.house_id);
+
+    const lease = {
+      user_id: ctx.user.id,
+      house_id: input.house_id,
+      move_in: input.move_in,
+      move_out: input.move_out,
+      monthly_price: input.monthly_price,
+      status: "active",
+    };
+
+    let tenantId = input.tenant_id;
+    if (input.new_tenant) {
+      tenantId = randomUUID();
+      await ctx.db.batch([
+        ctx.db.insert(tenants).values({
+          id: tenantId,
+          user_id: ctx.user.id,
+          name: input.new_tenant.name,
+          phone: input.new_tenant.phone || null,
+        }),
+        ctx.db.insert(rentals).values({ ...lease, tenant_id: tenantId }),
+      ]);
+    } else if (tenantId) {
+      await ctx.db.insert(rentals).values({ ...lease, tenant_id: tenantId });
+    }
+
+    await syncRoomStatusFor(ctx.db, input.house_id);
+    return { ok: true };
+  }),
 
   update: authProcedure
     .input(rentalSchema)

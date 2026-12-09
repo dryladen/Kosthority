@@ -6,7 +6,7 @@ import { LedgerLine, RuleLabel, Stamp, TotalRow } from "@/components/ledger";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { daysBetween, formatDateId, monthLabel, todayJakarta } from "@/lib/dates";
-import { formatNumberId, toRupiahNumber } from "@/lib/money";
+import { formatNumberId, formatRupiah, toRupiahNumber } from "@/lib/money";
 
 type Props = {
   params: Promise<{
@@ -34,6 +34,8 @@ export default async function DetailTagihanPage({ params }: Props) {
     notFound();
   }
   void api.report.rentalPaymentDetail.prefetch(id);
+  // ADR 0016: late fee and promise come from the same status the other screens use.
+  const status = (await api.report.paymentStatus())?.find((row) => String(row.rental.id) === id);
 
   const { rental, payments, arrears } = detail;
   const today = todayJakarta();
@@ -68,6 +70,25 @@ export default async function DetailTagihanPage({ params }: Props) {
         {arrears.lateDays > 0 && oldestDue && (
           <p className="mt-2 type-caption text-muted-foreground">
             Telat {arrears.lateDays} hari sejak jatuh tempo {formatDateId(oldestDue)}.
+          </p>
+        )}
+        {status && (status.lateFee.owed > 0 || status.lateFee.paid > 0 || status.lateFee.waived) && (
+          <div className="mt-3">
+            <LedgerLine
+              label="Denda keterlambatan"
+              value={status.lateFee.waived ? "Dibebaskan" : formatRupiah(status.lateFee.accrued)}
+            />
+            {!status.lateFee.waived && status.lateFee.paid > 0 && (
+              <LedgerLine label="Denda sudah dibayar" value={formatRupiah(status.lateFee.paid)} />
+            )}
+            {!status.lateFee.waived && (
+              <LedgerLine label="Denda belum dibayar" value={formatRupiah(status.lateFee.owed)} />
+            )}
+          </div>
+        )}
+        {status?.promise && (
+          <p className="mt-3 type-caption text-maint">
+            Berjanji: {status.promise.note}. Ditinjau {formatDateId(status.promise.review_on)}.
           </p>
         )}
         {/* Desktop: the action sits with the total it settles. Mobile keeps it at the thumb, below. */}
@@ -131,6 +152,7 @@ export default async function DetailTagihanPage({ params }: Props) {
                   <div className="flex items-baseline gap-2">
                     <span className="type-body font-semibold">
                       {monthLabel(p.for_month.slice(0, 7))}
+                      {p.kind === "fee" ? " · Denda" : ""}
                     </span>
                     <span className="leader" aria-hidden="true" />
                     <span className="type-amount">

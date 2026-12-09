@@ -9,6 +9,7 @@ import { reportRouter } from "./routers/reportRouter";
 import { expenseRouter } from "./routers/expenseRouter";
 import { noteRouter } from "./routers/noteRouter";
 import { pushRouter } from "./routers/pushRouter";
+import { lateFeeRouter } from "./routers/lateFeeRouter";
 
 /**
  * This is the primary router for your server.
@@ -25,6 +26,7 @@ export const appRouter = createTRPCRouter({
   report: reportRouter,
   note: noteRouter,
   push: pushRouter,
+  lateFee: lateFeeRouter,
   auth: authRouter,
 });
 

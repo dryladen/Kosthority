@@ -119,7 +119,7 @@ const SelectBox = <TFieldValues extends FieldValues>({
                                         )
                                     ) : (
                                         <span className="mr-auto text-muted-foreground">
-                                            Select...
+                                            Pilih...
                                         </span>
                                     )}
                                 </div>
@@ -150,7 +150,7 @@ const SelectBox = <TFieldValues extends FieldValues>({
                                     <CommandInput
                                         value={searchTerm}
                                         onValueChange={(e) => setSearchTerm(e)}
-                                        placeholder="Search..."
+                                        placeholder="Cari..."
                                         className="h-11"
                                     />
                                     {searchTerm && (
@@ -163,7 +163,7 @@ const SelectBox = <TFieldValues extends FieldValues>({
                                     )}
                                 </div>
                                 <CommandList>
-                                    <CommandEmpty>{"No results found."}</CommandEmpty>
+                                    <CommandEmpty>{"Tidak ditemukan."}</CommandEmpty>
                                     <CommandGroup>
                                         <ScrollArea>
                                             <div className="max-h-64">

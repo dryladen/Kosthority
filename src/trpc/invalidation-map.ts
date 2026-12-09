@@ -24,7 +24,7 @@ export type QueryGroup = ChangeDomain | "report";
  */
 export const AFFECTED: Record<ChangeDomain, QueryGroup[]> = {
   payment: ["payment", "report", "rental"],
-  rental: ["rental", "room", "report", "payment"],
+  rental: ["rental", "room", "report", "payment", "tenant"],
   room: ["room", "rental", "report", "apartment"],
   tenant: ["tenant", "rental", "report"],
   apartment: ["apartment", "room", "rental", "payment", "report", "expense", "note"],

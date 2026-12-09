@@ -1,8 +1,9 @@
 import { eq, ne } from "drizzle-orm";
 import type { db as Database } from "@/db";
-import { apartments, houses, payments, rentals, tenants } from "@/db/schema";
+import { appSettings, apartments, houses, paymentPromises, payments, rentals, tenants } from "@/db/schema";
 import { computeArrears } from "@/lib/arrears";
 import { todayJakarta } from "@/lib/dates";
+import { computeLateFee, DEFAULT_LATE_FEE_POLICY, feeOwed, type LateFeePolicy } from "@/lib/late-fees";
 import { toRupiahNumber } from "@/lib/money";
 
 // ADR 0006/0008: every non-cancelled rental, arrears from the single computeArrears function.
@@ -19,6 +20,9 @@ export async function getPaymentStatus(db: typeof Database) {
       move_out: rentals.move_out,
       monthly_price: rentals.monthly_price,
       status: rentals.status,
+      late_fee_per_day: rentals.late_fee_per_day,
+      late_fee_grace_days: rentals.late_fee_grace_days,
+      late_fee_waived: rentals.late_fee_waived,
       house_name: houses.name,
       apartment_name: apartments.name,
       tenant_name: tenants.name,
@@ -34,6 +38,7 @@ export async function getPaymentStatus(db: typeof Database) {
     .select({
       rental_id: payments.rental_id,
       amount: payments.amount,
+      kind: payments.kind,
       for_month: payments.for_month,
       created_at: payments.created_at,
     })
@@ -41,7 +46,24 @@ export async function getPaymentStatus(db: typeof Database) {
     .innerJoin(rentals, eq(payments.rental_id, rentals.id))
     .where(ne(rentals.status, "cancelled"));
 
-  const [rawRentals, rentalPaymentsAll] = await Promise.all([rentalsQuery, paymentsQuery]);
+  const settingsQuery = db.select().from(appSettings).limit(1);
+  const promisesQuery = db.select().from(paymentPromises).where(eq(paymentPromises.status, "active"));
+
+  const [rawRentals, rentalPaymentsAll, settingsRows, activePromises] = await Promise.all([
+    rentalsQuery,
+    paymentsQuery,
+    settingsQuery,
+    promisesQuery,
+  ]);
+
+  // ADR 0016: app-wide defaults, overridable per rental.
+  const defaults: LateFeePolicy = settingsRows[0]
+    ? {
+        perDay: toRupiahNumber(settingsRows[0].late_fee_per_day),
+        graceDays: settingsRows[0].late_fee_grace_days,
+        capPercent: settingsRows[0].late_fee_cap_percent,
+      }
+    : DEFAULT_LATE_FEE_POLICY;
 
   const typedRentals = rawRentals.map((r) => ({
     id: r.id,
@@ -51,6 +73,9 @@ export async function getPaymentStatus(db: typeof Database) {
     move_out: r.move_out,
     monthly_price: r.monthly_price,
     status: r.status,
+    late_fee_per_day: r.late_fee_per_day,
+    late_fee_grace_days: r.late_fee_grace_days,
+    late_fee_waived: r.late_fee_waived,
     houses: {
       name: r.house_name,
       apartments: {
@@ -66,7 +91,11 @@ export async function getPaymentStatus(db: typeof Database) {
   const today = todayJakarta();
 
   return typedRentals.map((rental) => {
-    const rentalPayments = rentalPaymentsAll.filter((p) => p.rental_id === rental.id);
+    const allPayments = rentalPaymentsAll.filter((p) => p.rental_id === rental.id);
+    // Fee payments pay the late fee, never the rent (ADR 0016).
+    const rentalPayments = allPayments.filter((p) => p.kind !== "fee");
+    const feePaid = allPayments.filter((p) => p.kind === "fee").reduce((sum, p) => sum + toRupiahNumber(p.amount), 0);
+    const promise = activePromises.find((p) => p.rental_id === rental.id) ?? null;
     const monthlyPrice = toRupiahNumber(rental.monthly_price);
 
     const arrears = computeArrears({
@@ -77,6 +106,24 @@ export async function getPaymentStatus(db: typeof Database) {
         amount: toRupiahNumber(p.amount),
       })),
       today,
+    });
+
+    const policy: LateFeePolicy = {
+      perDay: rental.late_fee_per_day != null ? toRupiahNumber(rental.late_fee_per_day) : defaults.perDay,
+      graceDays: rental.late_fee_grace_days ?? defaults.graceDays,
+      capPercent: defaults.capPercent,
+    };
+    const fee = computeLateFee({
+      months: arrears.months,
+      monthlyPrice,
+      payments: rentalPayments.map((p) => ({
+        amount: toRupiahNumber(p.amount),
+        paidAt: todayJakarta(new Date(p.created_at)),
+      })),
+      today,
+      policy,
+      waived: rental.late_fee_waived,
+      freezeFrom: promise?.freeze_fee ? todayJakarta(new Date(promise.created_at)) : null,
     });
 
     const lastPaymentAt = rentalPayments.reduce<string | null>(
@@ -108,6 +155,24 @@ export async function getPaymentStatus(db: typeof Database) {
       lateDays: arrears.lateDays,
       oldestUnpaidMonth: arrears.oldestUnpaidMonth,
       arrears,
+      // ADR 0016: the fee is shown next to the rent, never inside it.
+      lateFee: {
+        accrued: fee.total,
+        paid: feePaid,
+        owed: feeOwed(fee, feePaid),
+        waived: rental.late_fee_waived,
+        months: fee.months,
+        policy,
+      },
+      promise: promise
+        ? {
+            id: promise.id,
+            note: promise.note,
+            amount: promise.amount,
+            review_on: promise.review_on,
+            freeze_fee: promise.freeze_fee,
+          }
+        : null,
     };
   });
 }

@@ -2,6 +2,7 @@ import { DataTable } from "@/components/datatables/data-table";
 import { columns } from "./column";
 import { api, HydrateClient } from "@/trpc/server";
 import PaymentForm from "./paymentForm";
+import { PaymentEditor } from "./paymentEditor";
 
 interface PaymentPageProps {
   preSelectedRentalId?: string;
@@ -24,6 +25,7 @@ export default async function PaymentPage({ preSelectedRentalId, autoOpen }: Pay
           search="tenantName"
           columns={columns}
           data={data ?? []}
+          Editor={PaymentEditor}
         >
           <PaymentForm 
             title="Catat Pembayaran" 

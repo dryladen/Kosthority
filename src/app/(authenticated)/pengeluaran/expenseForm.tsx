@@ -8,6 +8,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/form-controller/input";
+import { DatePicker } from "@/components/form-controller/date-picker";
 import SelectBox from "@/components/form-controller/selectionBox";
 
 import { useState } from "react";
@@ -26,6 +27,8 @@ type Props = {
     modeUpdate: boolean;
     isUpdateOpen?: boolean;
     setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+    /** Edit mode: secondary actions (delete ...) shown above the save button. */
+    extraActions?: React.ReactNode;
 };
 
 const ExpenseForm = ({
@@ -35,6 +38,7 @@ const ExpenseForm = ({
     modeUpdate,
     isUpdateOpen,
     setUpdateOpen,
+    extraActions,
 }: Props) => {
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -197,12 +201,7 @@ const ExpenseForm = ({
                                 inputMode="numeric"
                                 type="number"
                             />
-                            <Input
-                                control={form.control}
-                                name="expense_date"
-                                label="Tanggal Pengeluaran"
-                                type="date"
-                            />
+                            <DatePicker control={form.control} name="expense_date" label="Tanggal Pengeluaran" />
                         </div>
 
                         {showMeterReadings && (
@@ -244,6 +243,8 @@ const ExpenseForm = ({
                             placeholder="Catatan tambahan (opsional)"
                             required={false}
                         />
+
+                        {modeUpdate && extraActions}
 
                         <FormActions>
                           <Button

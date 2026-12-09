@@ -25,6 +25,8 @@ type Props = {
   modeUpdate: boolean;
   isUpdateOpen?: boolean;
   setUpdateOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Edit mode: secondary actions (delete ...) shown above the save button. */
+  extraActions?: React.ReactNode;
   /** Create mode only: let a parent (the add menu) own open/closed and hide the built-in add button. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -38,6 +40,7 @@ const RoomForm = ({
   modeUpdate,
   isUpdateOpen,
   setUpdateOpen,
+  extraActions,
   open,
   onOpenChange,
   hideTrigger,
@@ -215,6 +218,7 @@ const RoomForm = ({
                 </FormItem>
               )}
             />
+            {modeUpdate && extraActions}
             <FormActions>
               <Button
                 type="submit"
