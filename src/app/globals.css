@@ -121,7 +121,7 @@
 
   /* Hero number, one per screen (the overdue total). */
   .type-display {
-    @apply font-mono text-[40px] font-bold leading-none tracking-[-0.05em] tabular-nums md:text-5xl;
+    @apply text-[40px] font-bold leading-none tracking-[-0.05em] tabular-nums md:text-5xl;
   }
   /* Statement headline on auth screens and empty states: 32px at every width. */
   .type-headline {
@@ -158,10 +158,10 @@
   }
   /* Rupiah amounts, room numbers, nota numbers. */
   .type-amount {
-    @apply font-mono text-base font-semibold tabular-nums;
+    @apply text-base font-semibold tabular-nums;
   }
   .type-amount-lg {
-    @apply font-mono text-lg font-bold tabular-nums;
+    @apply text-lg font-bold tabular-nums;
   }
 
   .rule-label {
@@ -183,6 +183,6 @@
   }
 
   .num {
-    @apply font-mono tabular-nums;
+    @apply tabular-nums;
   }
 }

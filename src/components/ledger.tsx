@@ -83,7 +83,7 @@ export function Stamp({
   return (
     <span
       className={cn(
-        "inline-block -rotate-6 rounded-sm border-[2.5px] border-primary px-3 pb-[7px] pt-2 font-mono text-lg font-bold uppercase leading-none tracking-[0.14em] text-primary opacity-90",
+        "inline-block -rotate-6 rounded-sm border-[2.5px] border-primary px-3 pb-[7px] pt-2 text-lg font-bold uppercase leading-none tracking-[0.14em] text-primary opacity-90",
         className
       )}
     >

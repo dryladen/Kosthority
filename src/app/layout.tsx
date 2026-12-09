@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
@@ -40,13 +40,6 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// Rupiah amounts, room numbers and nota numbers use the mono face (docs/design/DESIGN.md section 5).
-const geistMono = Geist_Mono({
-  display: "swap",
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -55,7 +48,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${geistSans.className} ${geistMono.variable}`}
+      className={geistSans.className}
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground antialiased">
