@@ -70,6 +70,14 @@ export default async function DetailTagihanPage({ params }: Props) {
             Telat {arrears.lateDays} hari sejak jatuh tempo {formatDateId(oldestDue)}.
           </p>
         )}
+        {/* Desktop: the action sits with the total it settles. Mobile keeps it at the thumb, below. */}
+        <div className="mt-4 hidden md:block">
+          <Button asChild>
+            <Link href={`/pembayaran?rental=${id}`}>
+              Catat pembayaran {(rental.tenants.name || "").split(" ")[0]}
+            </Link>
+          </Button>
+        </div>
       </section>
 
       <div className="xl:grid xl:grid-cols-2 xl:gap-x-10">
@@ -82,7 +90,7 @@ export default async function DetailTagihanPage({ params }: Props) {
           ) : (
             <ul>
               {arrears.months.map((m) => (
-                <li key={m.month} className="border-b border-border pb-2.5 pt-3">
+                <li key={m.month} className="py-3.5">
                   <div className="flex items-baseline gap-2">
                     <span className="type-body font-semibold">{monthLabel(m.month)}</span>
                     <span className="leader" aria-hidden="true" />
@@ -119,7 +127,7 @@ export default async function DetailTagihanPage({ params }: Props) {
               <p className="py-6 type-caption text-muted-foreground">Belum ada pembayaran.</p>
             ) : (
               payments.map((p) => (
-                <div key={p.id} className="border-b border-border pb-2.5 pt-3">
+                <div key={p.id} className="py-3.5">
                   <div className="flex items-baseline gap-2">
                     <span className="type-body font-semibold">
                       {monthLabel(p.for_month.slice(0, 7))}
@@ -162,8 +170,8 @@ export default async function DetailTagihanPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="pt-6">
-        <Button asChild size="lg" className="w-full md:w-auto">
+      <div className="pt-6 md:hidden">
+        <Button asChild size="lg" className="w-full">
           <Link href={`/pembayaran?rental=${id}`}>
             Catat pembayaran {(rental.tenants.name || "").split(" ")[0]}
           </Link>

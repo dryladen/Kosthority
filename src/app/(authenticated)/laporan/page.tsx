@@ -3,6 +3,7 @@ import { api, HydrateClient } from "@/trpc/server";
 import { PageHeader } from "@/components/page-header";
 import { RuleLabel, TotalRow } from "@/components/ledger";
 import { StatusMark } from "@/components/status-mark";
+import { Button } from "@/components/ui/button";
 import { dueDateFor, oldestDueDate } from "@/lib/arrears";
 import { currentMonthJakarta, formatDateId, formatDayMonthId, todayJakarta } from "@/lib/dates";
 import { formatNumberId } from "@/lib/money";
@@ -40,13 +41,35 @@ export default async function TagihanPage({
     { key: "semua", label: "Semua", count: all.length, href: "/laporan?tampil=semua" },
   ];
 
+  // One row per rental for the desktop table (mobile renders its own ledger lines below).
+  const rows = shown.map((r) => {
+    const isBehind = r.status === "behind";
+    const partial = isBehind && r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0;
+    return {
+      r,
+      isBehind,
+      due: isBehind
+        ? oldestDueDate(r.oldestUnpaidMonth, r.rental.move_in)
+        : dueDateFor(currentMonthJakarta(), r.rental.move_in),
+      tone: isBehind ? (partial ? ("partial" as const) : ("overdue" as const)) : ("paid" as const),
+      label: isBehind
+        ? partial
+          ? `Kurang, telat ${r.lateDays} hari`
+          : `Telat ${r.lateDays} hari`
+        : r.status === "overpaid"
+          ? "Bayar di muka"
+          : "Lunas",
+      amount: isBehind ? r.outstanding : r.monthlyPrice,
+    };
+  });
+
   return (
     <HydrateClient>
       <PageHeader title="Tagihan" kicker={`Per ${formatDateId(todayJakarta())}`} />
 
       <nav
         aria-label="Saring tagihan"
-        className="-mx-4 flex gap-5 border-b border-border px-4 md:mx-0 md:px-0"
+        className="-mx-4 flex gap-5 px-4 md:mx-0 md:px-0"
       >
         {filters.map((item) => (
           <Link
@@ -86,7 +109,7 @@ export default async function TagihanPage({
             : "Belum ada sewa yang tercatat."}
         </p>
       ) : (
-        <ul className="xl:grid xl:grid-cols-2 xl:gap-x-10">
+        <ul className="md:hidden">
           {shown.map((r) => {
             const isBehind = r.status === "behind";
             const partial = isBehind && r.partialPaymentMonths.length > 0 && r.missingMonths.length === 0;
@@ -98,7 +121,7 @@ export default async function TagihanPage({
               <li key={r.rental.id}>
                 <Link
                   href={`/laporan/detail/${r.rental.id}`}
-                  className="block border-b border-border pb-2.5 pt-3 hover:bg-accent/40"
+                  className="block py-3.5 hover:bg-accent/40"
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="type-body min-w-0 max-w-[62%] truncate font-semibold">
@@ -129,6 +152,59 @@ export default async function TagihanPage({
             );
           })}
         </ul>
+      )}
+
+      {/* Desktop: ruled table, with the action on the row it belongs to */}
+      {shown.length > 0 && (
+        <table className="hidden w-full md:table">
+          <thead>
+            <tr className="type-label border-b border-border text-left">
+              <th className="px-2 pb-2 pt-2.5 font-semibold">Penyewa</th>
+              <th className="px-2 pb-2 pt-2.5 font-semibold">Status</th>
+              <th className="px-2 pb-2 pt-2.5 text-right font-semibold">
+                {filter === "menunggak" ? "Sisa" : "Jumlah"}
+              </th>
+              <th className="px-2 pb-2 pt-2.5" aria-label="Aksi" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ r, isBehind, due, tone, label, amount }) => (
+              <tr key={r.rental.id} className="h-16 hover:bg-accent/40">
+                <td className="whitespace-nowrap px-2">
+                  <Link
+                    href={`/laporan/detail/${r.rental.id}`}
+                    className="type-body font-semibold hover:underline"
+                  >
+                    {r.rental.tenants.name || "Tanpa nama"}
+                  </Link>
+                  <div className="type-caption text-muted-foreground">
+                    {r.rental.houses.name} · {r.rental.houses.apartments.name}
+                  </div>
+                </td>
+                <td className="whitespace-nowrap px-2">
+                  <StatusMark tone={tone}>{label}</StatusMark>
+                  {due && (
+                    <div className="type-caption mt-0.5 text-muted-foreground">
+                      Tempo {formatDayMonthId(due)}
+                    </div>
+                  )}
+                </td>
+                <td className="type-amount px-2 text-right">{formatNumberId(amount)}</td>
+                <td className="px-2 text-right">
+                  {isBehind ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/pembayaran?rental=${r.rental.id}`}>Catat bayar</Link>
+                    </Button>
+                  ) : (
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={`/laporan/detail/${r.rental.id}`}>Lihat detail</Link>
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </HydrateClient>
   );
