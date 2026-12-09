@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { authProcedure, createTRPCRouter } from "../trpc";
 import { apartments, houses } from "@/db/schema";
 import { Room } from "@/utils/types";
-import { roomSchema } from "@/utils/schemas/room";
+import { bulkRoomSchema, roomSchema } from "@/utils/schemas/room";
+import { buildRoomNames, findNameClashes } from "@/lib/bulk-rooms";
 import { TRPCError } from "@trpc/server";
 import {
   assertDeletable,
@@ -91,6 +92,40 @@ export const roomRouter = createTRPCRouter({
       if (data[0]) await syncRoomStatusFor(ctx.db, data[0].id);
       return data;
     }),
+
+  // First-time setup: create a whole row of rooms in one go (Kamar 01 ... Kamar 10). All or nothing, and never a
+  // name that already exists in the building.
+  createMany: authProcedure.input(bulkRoomSchema).mutation(async ({ ctx, input }) => {
+    const names = buildRoomNames(input);
+    const existing = await ctx.db
+      .select({ name: houses.name })
+      .from(houses)
+      .where(eq(houses.apartment_id, input.apartment_id));
+    const clashes = findNameClashes(names, existing.map((row) => row.name));
+    if (clashes.length > 0) {
+      const shown = clashes.slice(0, 5).join(", ");
+      const more = clashes.length > 5 ? `, dan ${clashes.length - 5} lainnya` : "";
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `Sudah ada kamar bernama ${shown}${more}. Ubah awalan atau nomor awal.`,
+      });
+    }
+
+    // One statement, so either every room is created or none.
+    const rows = await ctx.db
+      .insert(houses)
+      .values(
+        names.map((name) => ({
+          user_id: ctx.user.id,
+          name,
+          status: "available",
+          price: input.price,
+          apartment_id: input.apartment_id,
+        }))
+      )
+      .returning({ id: houses.id });
+    return { created: rows.length, names };
+  }),
 
   update: authProcedure
     .input(roomSchema)
