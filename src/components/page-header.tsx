@@ -15,20 +15,28 @@ type PageHeaderProps = {
   kicker?: ReactNode;
   tabs?: PageTab[];
   actions?: ReactNode;
+  /** Sits at the right end of the tabs row, level with the tabs (e.g. the add button of a list page). */
+  tabsAction?: ReactNode;
 };
 
-// Printed-nota page title: kicker, big title, heavy rule underneath (docs/design/DESIGN.md).
-export function PageHeader({ title, kicker, tabs, actions }: PageHeaderProps) {
+// The page header is one filled band (the soft accent tint, clearly different from the page) holding the title, the tabs and the page actions. The fill is what
+// separates it from the content below: no rule under it. Full-bleed with rounded bottom corners on a phone,
+// a rounded panel on desktop.
+export function PageHeader({ title, kicker, tabs, actions, tabsAction }: PageHeaderProps) {
   const pathname = usePathname();
+  const hasTabs = Boolean(tabs && tabs.length > 0);
 
   return (
-    <>
-      <header className="-mx-4 flex items-end justify-between gap-3 border-b-2 border-rule-strong px-4 pb-2.5 pt-3.5 md:mx-0 md:px-0 md:pb-3 md:pt-8">
+    <div
+      className={cn(
+        "-mx-4 mb-1 rounded-b-3xl bg-accent px-4 pt-4 md:mx-0 md:mt-6 md:rounded-2xl md:px-6 md:pt-5",
+        hasTabs ? "pb-0" : "pb-4 md:pb-5"
+      )}
+    >
+      <header className={cn("flex items-end justify-between gap-3", hasTabs && "pb-2")}>
         <div className="min-w-0">
           <div className="kicker truncate">{kicker ?? groupLabelFor(pathname)}</div>
-          <h1 className="type-title mt-1 truncate">
-            {title}
-          </h1>
+          <h1 className="type-title mt-1 truncate">{title}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {actions}
@@ -36,32 +44,30 @@ export function PageHeader({ title, kicker, tabs, actions }: PageHeaderProps) {
         </div>
       </header>
 
-      {tabs && tabs.length > 0 && (
-        <nav
-          aria-label="Bagian halaman"
-          className="-mx-4 flex gap-5 border-b border-border px-4 md:mx-0 md:px-0"
-        >
-          {tabs.map((tab) => {
-            const active = isActivePath(pathname, tab.href);
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "-mb-px border-b-[3px] border-transparent pb-2.5 pt-3.5 text-sm font-medium text-muted-foreground",
-                  active && "border-primary font-bold text-primary"
-                )}
-              >
-                {tab.label}
-                {tab.count !== undefined && (
-                  <span className="num ml-1.5">{tab.count}</span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+      {hasTabs && (
+        <div className="flex items-center justify-between gap-3">
+          <nav aria-label="Bagian halaman" className="flex gap-5">
+            {tabs!.map((tab) => {
+              const active = isActivePath(pathname, tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "type-caption -mb-px border-b-[3px] border-transparent pb-3 pt-3.5 font-medium text-muted-foreground",
+                    active && "border-primary font-bold text-primary"
+                  )}
+                >
+                  {tab.label}
+                  {tab.count !== undefined && <span className="num ml-1.5">{tab.count}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+          {tabsAction && <div className="pb-2 pt-1">{tabsAction}</div>}
+        </div>
       )}
-    </>
+    </div>
   );
 }

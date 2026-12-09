@@ -10,9 +10,13 @@ Pemilik kost yang mengelola sendiri dari HP. Satu pertanyaan yang harus terjawab
 ## 2. Dunia visual: buku kas dan nota
 Rujukan benda nyata: buku nota kontan dan buku kas bergaris. Kertas putih, garis tinta biru, angka dicetak,
 cap karet. Bukan "dashboard fintech". Yang dipakai dari dunia itu:
-- Garis biru tipis sebagai struktur (pengganti kartu dan bayangan).
-- **Dotted leader** antara uraian dan jumlah: `Rani Wulandari ........ 1.200.000`.
-- **Garis ganda** di bawah total, seperti penutup kolom jumlah di buku kas.
+- **Sedikit garis.** Struktur dibuat dari jarak dan penataan, bukan dari garis. Garis hanya dipakai bila ia memang
+  memisahkan sesuatu (tepi tab bar, header tabel desktop, area tombol simpan yang menempel). Tidak ada garis di tiap baris
+  daftar, tidak ada garis tebal di bawah judul halaman, tidak ada garis di samping judul bagian, tidak ada garis ganda
+  dan tidak ada garis titik-titik. Warna garis yang tersisa sangat tipis (`--border`).
+- **Uraian di kiri, jumlah rata kanan** pada baris yang sama (angka mono), menggantikan dotted leader.
+- **Total** berupa blok terisi lembut (`total-rule`), bukan garis ganda.
+- **Kolom isian** berupa kotak terisi lembut bersudut bulat, bukan garis bawah.
 - Label kolom bergaya formulir cetak: huruf kapital kecil dengan tracking, misalnya `JUMLAH`, `KAMAR`.
 - Cap **LUNAS** hanya untuk tagihan yang sudah lunas. Tidak dipakai sebagai hiasan.
 

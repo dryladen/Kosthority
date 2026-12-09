@@ -7,19 +7,21 @@ import { cn } from "@/lib/utils";
 /** Same footprint as PageHeader: kicker, title, heavy rule underneath. */
 function HeaderSkeleton({ tabs = 0 }: { tabs?: number }) {
   return (
-    <>
-      <div className="-mx-4 border-b-2 border-rule-strong px-4 pb-2.5 pt-3.5 md:mx-0 md:px-0 md:pb-3 md:pt-8">
-        <Skeleton className="h-[11px] w-24" />
-        <Skeleton className="mt-2 h-7 w-40 md:h-8" />
-      </div>
+    <div
+      className={`-mx-4 mb-1 rounded-b-3xl bg-accent px-4 pt-4 md:mx-0 md:mt-6 md:rounded-2xl md:px-6 md:pt-5 ${
+        tabs > 0 ? "pb-0" : "pb-4 md:pb-5"
+      }`}
+    >
+      <Skeleton className="h-[11px] w-24 bg-background" />
+      <Skeleton className="mt-2 h-7 w-40 bg-background md:h-8" />
       {tabs > 0 && (
-        <div className="-mx-4 flex gap-5 border-b border-border px-4 pb-2.5 pt-3.5 md:mx-0 md:px-0">
+        <div className="flex gap-5 pb-3 pt-4">
           {Array.from({ length: tabs }).map((_, i) => (
-            <Skeleton key={i} className="h-4 w-20" />
+            <Skeleton key={i} className="h-4 w-20 bg-background" />
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -27,7 +29,6 @@ function RuleLabelSkeleton({ width = "w-28" }: { width?: string }) {
   return (
     <div className="flex items-center gap-2.5 pb-2 pt-5">
       <Skeleton className={cn("h-[11px]", width)} />
-      <div className="h-px flex-1 bg-border" />
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function TotalListSkeleton({ rows = 5 }: { rows?: number }) {
     <div aria-busy="true" aria-label="Memuat">
       <HeaderSkeleton tabs={3} />
       <div className="pt-4">
-        <div className="flex items-baseline justify-between border-y border-border py-3">
+        <div className="flex items-baseline justify-between rounded-lg bg-secondary px-3 py-3">
           <Skeleton className="h-[11px] w-28" />
           <Skeleton className="h-5 w-28" />
         </div>
@@ -103,12 +104,12 @@ export function TableListSkeleton({ rows = 6, tabs = 0 }: { rows?: number; tabs?
             <div className="mt-2.5 space-y-2">
               <div className="flex items-baseline gap-2">
                 <Skeleton className="h-3.5 w-16" />
-                <div className="h-0 flex-1 border-b-2 border-dotted border-border" />
+                <div className="flex-1" />
                 <Skeleton className="h-3.5 w-24" />
               </div>
               <div className="flex items-baseline gap-2">
                 <Skeleton className="h-3.5 w-20" />
-                <div className="h-0 flex-1 border-b-2 border-dotted border-border" />
+                <div className="flex-1" />
                 <Skeleton className="h-3.5 w-16" />
               </div>
             </div>
@@ -125,7 +126,7 @@ export function DetailSkeleton({ rows = 4 }: { rows?: number }) {
     <div aria-busy="true" aria-label="Memuat">
       <HeaderSkeleton />
       <div className="pt-4">
-        <div className="flex items-baseline justify-between border-y border-border py-3">
+        <div className="flex items-baseline justify-between rounded-lg bg-secondary px-3 py-3">
           <Skeleton className="h-[11px] w-16" />
           <Skeleton className="h-5 w-28" />
         </div>
@@ -140,45 +141,45 @@ export function DetailSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-/** Keuangan: month switcher, building filter, two ruled sections. */
+/** Keuangan: month switcher and building filter, the net number, then the two panels. */
 export function ReportSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat">
       <HeaderSkeleton tabs={2} />
-      <div className="flex items-center justify-between border-b border-border py-1.5">
-        <Skeleton className="h-11 w-11 rounded-full" />
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-11 w-11 rounded-full" />
-      </div>
-      <div className="pt-3">
-        <Skeleton className="h-[11px] w-16" />
-        <Skeleton className="mt-2 h-12 w-full md:max-w-xs" />
+      <div className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between">
+        <Skeleton className="h-11 w-full rounded-full md:w-64" />
+        <Skeleton className="h-12 w-full md:w-64" />
       </div>
       <ReportSectionsSkeleton />
     </div>
   );
 }
 
-/** The two ruled sections of Keuangan on their own, for when only the report is still loading. */
+/** The net number and the two panels of Keuangan, for when only the report is still loading. */
 export function ReportSectionsSkeleton() {
   return (
-    <div className="md:grid md:grid-cols-2 md:gap-x-10" aria-busy="true" aria-label="Memuat">
-      {[0, 1].map((section) => (
-        <div key={section}>
-          <RuleLabelSkeleton width="w-24" />
-          {[0, 1, 2].map((line) => (
-            <div key={line} className="flex items-baseline gap-2 border-b border-border py-3">
-              <Skeleton className="h-4 w-32" />
-              <div className="h-0 flex-1 border-b-2 border-dotted border-border" />
-              <Skeleton className="h-4 w-20" />
+    <div aria-busy="true" aria-label="Memuat">
+      <div className="pt-7">
+        <Skeleton className="h-[11px] w-36" />
+        <Skeleton className="mt-3 h-10 w-64 md:h-12" />
+        <Skeleton className="mt-3 h-4 w-72 max-w-full" />
+      </div>
+      <div className="grid gap-4 pt-7 md:grid-cols-2">
+        {[0, 1].map((panel) => (
+          <div key={panel} className="rounded-2xl bg-secondary p-4 md:p-5">
+            <div className="flex items-baseline justify-between">
+              <Skeleton className="h-5 w-28 bg-background" />
+              <Skeleton className="h-5 w-24 bg-background" />
             </div>
-          ))}
-          <div className="mt-3 flex items-baseline justify-between border-y border-border py-3">
-            <Skeleton className="h-[11px] w-28" />
-            <Skeleton className="h-5 w-28" />
+            {[0, 1, 2].map((line) => (
+              <div key={line} className="flex items-baseline justify-between py-2.5">
+                <Skeleton className="h-4 w-32 bg-background" />
+                <Skeleton className="h-4 w-20 bg-background" />
+              </div>
+            ))}
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

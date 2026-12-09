@@ -16,4 +16,5 @@ Diadaptasi dari pola checklist 13 butir (repo ai-slop-vs-engineered-ui), disesua
 11. Navigasi mengikuti pekerjaan pengguna, bukan nama tabel?
 12. Target sentuh 44px, tidak ada scroll horizontal di 390px?
 13. Konten jujur: tidak ada statistik karangan, klaim, atau contoh data tanpa label?
-14. Apakah ada setidaknya satu detail yang hanya masuk akal untuk **buku kas/nota kost** (leader, garis ganda, cap)?
+14. Apakah ada setidaknya satu detail yang hanya masuk akal untuk **buku kas/nota kost** (label kolom kapital, angka mono rata kanan, cap LUNAS)?
+15. Apakah layar bebas dari garis yang hanya menghias? Setiap garis yang tersisa harus memisahkan sesuatu.

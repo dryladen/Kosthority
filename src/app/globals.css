@@ -23,12 +23,12 @@
     --accent-foreground: 225 71% 39%;
     --destructive: 4 76% 40%; /* overdue */
     --destructive-foreground: 0 0% 100%;
-    --border: 222 51% 85%; /* rule */
+    --border: 222 30% 93%; /* rule: barely there */
     --input: 225 71% 39%; /* printed-form underline */
     --ring: 225 71% 39%;
     --radius: 0.25rem;
 
-    --rule: 222 51% 85%;
+    --rule: 222 30% 93%;
     --rule-strong: 225 71% 39%;
     --paid: 150 62% 31%;
     --overdue: 4 76% 40%;
@@ -67,11 +67,11 @@
     --accent-foreground: 226 100% 74%;
     --destructive: 4 100% 72%;
     --destructive-foreground: 220 49% 8%;
-    --border: 224 40% 29%;
+    --border: 224 28% 19%;
     --input: 226 100% 74%;
     --ring: 226 100% 74%;
 
-    --rule: 224 40% 29%;
+    --rule: 224 28% 19%;
     --rule-strong: 226 100% 74%;
     --paid: 151 50% 53%;
     --overdue: 4 100% 72%;
@@ -167,23 +167,19 @@
   .rule-label {
     @apply flex items-center gap-2.5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
   }
-  .rule-label::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: hsl(var(--rule));
-  }
 
+  /* Pushes the value to the right edge. Used to be a dotted rule; the line is gone, the spacing stays. */
   .leader {
     flex: 1;
     min-width: 1rem;
-    border-bottom: 2px dotted hsl(var(--rule));
-    transform: translateY(-3px);
   }
 
+  /* A total is a quiet filled block, not a double rule. */
   .total-rule {
-    border-top: 1px solid hsl(var(--foreground));
-    border-bottom: 4px double hsl(var(--rule-strong));
+    border-radius: 0.5rem;
+    background: hsl(var(--secondary));
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
   }
 
   .num {

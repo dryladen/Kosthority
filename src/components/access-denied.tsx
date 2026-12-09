@@ -7,7 +7,7 @@ export function AccessDenied({ email }: { email: string }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-10 pt-16">
       <Logo size={36} />
-      <div className="mt-14 border-t-4 border-double border-rule-strong pt-5">
+      <div className="mt-14 pt-5">
         <p className="kicker">Akses ditolak</p>
         <h1 className="type-headline mt-2">Akun ini tidak punya akses.</h1>
         <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">

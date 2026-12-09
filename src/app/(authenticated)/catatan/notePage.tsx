@@ -149,17 +149,20 @@ export default function NotePage() {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <PageHeader title="Catatan" />
+            {/* The add action sits beside the title, like every other list page. */}
+            <PageHeader
+                title="Catatan"
+                actions={
+                    <NoteForm
+                        title="Tambah Catatan Baru"
+                        description="Buat catatan baru untuk mencatat informasi penting"
+                        modeUpdate={false}
+                    />
+                }
+            />
 
-            {/* Action Bar */}
+            {/* Search and filters */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <NoteForm
-                    title="Tambah Catatan Baru"
-                    description="Buat catatan baru untuk mencatat informasi penting"
-                    modeUpdate={false}
-                />
-
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -28,7 +28,7 @@ export function LedgerLine({
   return (
     <div
       className={cn(
-        "flex min-h-11 items-baseline gap-2 border-b border-border pb-2 pt-2.5",
+        "flex min-h-11 items-baseline gap-2 py-2.5",
         className
       )}
     >
@@ -54,7 +54,7 @@ export function TotalRow({
   return (
     <div
       className={cn(
-        "total-rule flex items-baseline justify-between gap-3 pb-2 pt-2.5",
+        "total-rule flex items-baseline justify-between gap-3 py-3",
         className
       )}
     >
