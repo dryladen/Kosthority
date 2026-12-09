@@ -5,12 +5,14 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "@/trpc/react";
 import { PageHeader } from "@/components/page-header";
-import { LedgerLine, RuleLabel, TotalRow } from "@/components/ledger";
+import { LedgerLine } from "@/components/ledger";
 import { ReportSectionsSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { expenseCategoryLabels } from "@/utils/schemas/expense";
 import { addMonths, currentMonthJakarta, monthLabel } from "@/lib/dates";
-import { formatNumberId, formatRupiah } from "@/lib/money";
+import { formatNumberId } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 // ADR 0009: Pemasukan is counted for the rental month, Pengeluaran by expense date.
 export default function KeuanganPage() {
@@ -30,6 +32,7 @@ export default function KeuanganPage() {
   const expenseLines = Object.entries(report?.expensesByCategory ?? {}).sort(
     (a, b) => b[1] - a[1]
   );
+  const net = report?.netIncome ?? 0;
 
   return (
     <>
@@ -42,115 +45,152 @@ export default function KeuanganPage() {
         ]}
       />
 
-      <div className="flex items-center justify-between border-b border-border py-1.5">
-        <button
-          type="button"
-          aria-label="Bulan sebelumnya"
-          disabled={year <= 2020 && month === 1}
-          onClick={() => setYm(addMonths(ym, -1))}
-          className="flex h-11 w-11 items-center justify-center text-primary disabled:opacity-40"
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
-        </button>
-        <h2 className="type-body font-bold">{monthLabel(ym)}</h2>
-        <button
-          type="button"
-          aria-label="Bulan berikutnya"
-          disabled={year >= 2100 && month === 12}
-          onClick={() => setYm(addMonths(ym, 1))}
-          className="flex h-11 w-11 items-center justify-center text-primary disabled:opacity-40"
-        >
-          <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
-        </button>
-      </div>
+      {/* Which month and which building: one row on desktop, stacked on a phone. */}
+      <div className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center justify-between rounded-full bg-secondary md:justify-start">
+          <button
+            type="button"
+            aria-label="Bulan sebelumnya"
+            disabled={year <= 2020 && month === 1}
+            onClick={() => setYm(addMonths(ym, -1))}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-accent disabled:opacity-40"
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+          <h2 className="type-body min-w-40 text-center font-bold">{monthLabel(ym)}</h2>
+          <button
+            type="button"
+            aria-label="Bulan berikutnya"
+            disabled={year >= 2100 && month === 12}
+            onClick={() => setYm(addMonths(ym, 1))}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-accent disabled:opacity-40"
+          >
+            <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+        </div>
 
-      <div className="pt-3">
-        <label htmlFor="apartment" className="type-label">
-          Bangunan
-        </label>
-        <select
-          id="apartment"
-          value={apartmentId}
-          onChange={(event) => setApartmentId(event.target.value)}
-          className="flex h-12 w-full rounded-none border-0 border-b-[1.5px] border-input bg-transparent px-0.5 text-base focus-visible:bg-accent/50 focus-visible:outline-none md:max-w-xs"
-        >
-          <option value="all">Semua bangunan</option>
-          {apartments?.map((apartment) => (
-            <option key={apartment.id} value={apartment.id}>
-              {apartment.name}
-            </option>
-          ))}
-        </select>
+        <Select value={apartmentId} onValueChange={setApartmentId}>
+          <SelectTrigger aria-label="Bangunan" className="md:w-64">
+            <SelectValue placeholder="Semua bangunan" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua bangunan</SelectItem>
+            {apartments?.map((apartment) => (
+              <SelectItem key={apartment.id} value={apartment.id}>
+                {apartment.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {isLoading || !report ? (
         <ReportSectionsSkeleton />
       ) : (
-        <div className="md:grid md:grid-cols-2 md:gap-x-10">
-          <section>
-            <RuleLabel>Pemasukan</RuleLabel>
-            {report.apartmentReports.length > 0 ? (
-              report.apartmentReports.map((a) => (
-                <LedgerLine
-                  key={a.apartmentName}
-                  label={a.apartmentName}
-                  value={formatNumberId(a.income)}
-                />
-              ))
-            ) : (
-              <LedgerLine label="Pembayaran sewa" value={formatNumberId(report.totalIncome)} />
-            )}
-            <TotalRow
-              className="mt-3"
-              label="Total pemasukan"
-              amount={formatNumberId(report.totalIncome)}
-            />
-          </section>
-
-          <section>
-            <RuleLabel>Pengeluaran</RuleLabel>
-            {expenseLines.length === 0 ? (
-              <p className="type-caption py-3 text-muted-foreground">
-                Belum ada pengeluaran bulan ini.
-              </p>
-            ) : (
-              expenseLines.map(([category, total]) => (
-                <LedgerLine
-                  key={category}
-                  label={
-                    expenseCategoryLabels[category as keyof typeof expenseCategoryLabels] ??
-                    category
-                  }
-                  value={formatNumberId(total)}
-                />
-              ))
-            )}
-            <TotalRow
-              className="mt-3"
-              label="Total pengeluaran"
-              amount={formatNumberId(report.totalExpenses)}
-            />
-          </section>
-
-          <section className="md:col-span-2">
-            <RuleLabel>Selisih bulan ini</RuleLabel>
-            <TotalRow
-              label="Selisih"
-              amount={formatRupiah(report.netIncome)}
-              tone={report.netIncome >= 0 ? "paid" : "overdue"}
-            />
-            <p className="type-fine mt-2 text-muted-foreground">
-              Pemasukan dihitung untuk bulan sewa yang dipilih. Pengeluaran menurut tanggal pengeluaran.
+        <>
+          {/* The one number that matters, and what it is the difference between. */}
+          <section className="pt-7">
+            <p className="type-label">Selisih {monthLabel(ym)}</p>
+            <p className={cn("type-display mt-2", net >= 0 ? "text-paid" : "text-overdue")}>
+              {net < 0 && <span aria-label="minus">−</span>}
+              <span className="type-body mr-1.5 font-normal tracking-normal text-muted-foreground">
+                Rp
+              </span>
+              {formatNumberId(Math.abs(net))}
+            </p>
+            <p className="type-caption mt-2.5 text-muted-foreground">
+              Pemasukan {formatNumberId(report.totalIncome)} dikurangi pengeluaran{" "}
+              {formatNumberId(report.totalExpenses)}.
             </p>
           </section>
-        </div>
-      )}
 
-      <div className="pt-5">
-        <Button asChild variant="outline" size="lg" className="w-full md:w-auto">
-          <Link href="/pengeluaran">Catat pengeluaran</Link>
-        </Button>
-      </div>
+          {/* Each side is its own panel with its total in the header, so there is nothing to scan down to. */}
+          <div className="grid gap-4 pt-7 md:grid-cols-2">
+            <Panel title="Pemasukan" total={report.totalIncome} tone="paid">
+              {report.totalIncome === 0 ? (
+                <Empty
+                  text="Belum ada pembayaran untuk bulan ini."
+                  action={{ href: "/pembayaran?baru=1", label: "Catat pembayaran" }}
+                />
+              ) : report.apartmentReports.length > 0 ? (
+                report.apartmentReports.map((a) => (
+                  <LedgerLine
+                    key={a.apartmentName}
+                    label={a.apartmentName}
+                    value={formatNumberId(a.income)}
+                  />
+                ))
+              ) : (
+                <LedgerLine label="Pembayaran sewa" value={formatNumberId(report.totalIncome)} />
+              )}
+            </Panel>
+
+            <Panel title="Pengeluaran" total={report.totalExpenses}>
+              {expenseLines.length === 0 ? (
+                <Empty
+                  text="Belum ada pengeluaran bulan ini."
+                  action={{ href: "/pengeluaran", label: "Catat pengeluaran" }}
+                />
+              ) : (
+                <>
+                  {expenseLines.map(([category, total]) => (
+                    <LedgerLine
+                      key={category}
+                      label={
+                        expenseCategoryLabels[category as keyof typeof expenseCategoryLabels] ??
+                        category
+                      }
+                      value={formatNumberId(total)}
+                    />
+                  ))}
+                  <Button asChild variant="outline" size="sm" className="mt-3">
+                    <Link href="/pengeluaran">Catat pengeluaran</Link>
+                  </Button>
+                </>
+              )}
+            </Panel>
+          </div>
+
+          <p className="type-fine pt-4 text-muted-foreground">
+            Pemasukan dihitung untuk bulan sewa yang dipilih. Pengeluaran menurut tanggal pengeluaran.
+          </p>
+        </>
+      )}
     </>
+  );
+}
+
+function Panel({
+  title,
+  total,
+  tone,
+  children,
+}: {
+  title: string;
+  total: number;
+  tone?: "paid";
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl bg-secondary p-4 md:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="type-heading">{title}</h3>
+        <p className={cn("type-amount-lg", tone === "paid" && "text-paid")}>
+          {formatNumberId(total)}
+        </p>
+      </div>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Empty({ text, action }: { text: string; action: { href: string; label: string } }) {
+  return (
+    <div className="py-4">
+      <p className="type-caption text-muted-foreground">{text}</p>
+      <Button asChild variant="outline" size="sm" className="mt-3">
+        <Link href={action.href}>{action.label}</Link>
+      </Button>
+    </div>
   );
 }
