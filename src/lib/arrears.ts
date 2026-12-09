@@ -44,6 +44,14 @@ export function dueDateFor(month: string, moveIn: string): string {
   return `${month}-${pad(Math.min(day, daysInMonth(month)))}`;
 }
 
+/** Due date of the oldest unpaid month (what "Telat N hari" counts from), or null when nothing is overdue. */
+export function oldestDueDate(
+  oldestUnpaidMonth: string | null,
+  moveIn: string
+): string | null {
+  return oldestUnpaidMonth ? dueDateFor(oldestUnpaidMonth, moveIn) : null;
+}
+
 export function computeArrears(input: ArrearsInput): Arrears {
   const { moveIn, moveOut, monthlyPrice, today } = input;
 

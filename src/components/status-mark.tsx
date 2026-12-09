@@ -10,7 +10,8 @@ const TONE_TEXT: Record<StatusTone, string> = {
   maint: "text-maint",
 };
 
-// Status as a drawn checkbox plus text, never a coloured pill (docs/design/DESIGN.md section 3).
+// Status as a round dot plus text. Never a coloured pill and never a checkbox (docs/design/DESIGN.md section 3).
+// Shape backs up colour: solid dot = paid / overdue / maintenance, half-filled ring = partly paid, empty ring = neutral.
 export function StatusMark({
   tone,
   children,
@@ -23,34 +24,21 @@ export function StatusMark({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold leading-none",
+        "type-fine inline-flex items-center gap-1.5 whitespace-nowrap font-semibold leading-none",
         TONE_TEXT[tone],
         className
       )}
     >
-      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-        <rect
-          x=".75"
-          y=".75"
-          width="14.5"
-          height="14.5"
-          rx="1.5"
-          fill="none"
+      <svg viewBox="0 0 10 10" className="h-2.5 w-2.5 shrink-0 overflow-visible" aria-hidden="true">
+        <circle
+          cx="5"
+          cy="5"
+          r="4.2"
+          fill={tone === "partial" || tone === "neutral" ? "none" : "currentColor"}
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1.2"
         />
-        {tone === "partial" && (
-          <path d="M2 14V8h12v6z" fill="currentColor" opacity=".4" />
-        )}
-        {tone === "paid" && (
-          <path
-            d="M4 8.4l2.9 2.9L12.2 5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="square"
-          />
-        )}
+        {tone === "partial" && <path d="M.8 5h8.4a4.2 4.2 0 0 1-8.4 0z" fill="currentColor" />}
       </svg>
       {children}
     </span>

@@ -90,3 +90,9 @@ export function formatDateId(ymd: string): string {
   const [y, m, d] = ymd.slice(0, 10).split("-").map(Number);
   return `${d} ${MONTHS_ID_SHORT[m - 1] ?? "?"} ${y}`;
 }
+
+/** "25 Nov", for due dates in a list where the year is obvious. */
+export function formatDayMonthId(ymd: string): string {
+  const [, m, d] = ymd.slice(0, 10).split("-").map(Number);
+  return `${d} ${MONTHS_ID_SHORT[m - 1] ?? "?"}`;
+}
